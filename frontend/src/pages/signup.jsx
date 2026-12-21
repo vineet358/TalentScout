@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_BASE = "http://localhost:5001/api/auth";
-
 export default function Signup() {
   const navigate = useNavigate();
   const [role, setRole] = useState("player");
@@ -10,49 +8,61 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
-    name: "",
+    fullName: "",
     email: "",
-    phone: "",
+    mobile: "",
     password: "",
   });
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    setLoading(true);
 
     try {
-      const res = await fetch(`${API_BASE}/signup`, {
+      const response = await fetch("http://localhost:5001/api/auth/signup", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          name: formData.name,
+          name: formData.fullName,
           email: formData.email,
-          phone: formData.phone,
+          phone: formData.mobile,
           password: formData.password,
+          role: role === "player" ? "PLAYER" : "COACH",
         }),
       });
 
-      const data = await res.json();
+      const data = await response.json();
 
-      if (!res.ok) {
+      if (!response.ok) {
         setError(data.error || "Signup failed. Please try again.");
         setLoading(false);
         return;
       }
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
-      alert(`Account created for ${data.user.name}!`);
-      navigate("/");
+      // Save JWT token and user data
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+      }
+      if (data.user) {
+        localStorage.setItem("user", JSON.stringify(data.user));
+      }
+
+      // Redirect to onboarding for players
+      if (role === "player") {
+        navigate("/onboarding");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (err) {
       console.error("Signup Error:", err);
-      setError("Unable to connect to the server. Please try again later.");
+      setError("Server se connect nahi ho paya. Backend chal raha hai?");
     } finally {
       setLoading(false);
     }
@@ -86,10 +96,10 @@ export default function Signup() {
             <h1 className="text-[30px] lg:text-[40px] leading-[1.15] font-extrabold mb-4">
               Discover &amp; showcase your sports talent.
             </h1>
-           <p className="text-[15px] leading-[1.55] text-slate-400 mb-[26px]">
-  Connect with verified coaches, scouts, and top academies to accelerate your
-  sports career.
-</p>
+            <p className="text-[15px] leading-[1.55] text-slate-400 mb-[26px]">
+              India&apos;s grassroots platform connecting rural athletes directly
+              with coaches and academies.
+            </p>
 
             <ul className="list-none flex flex-col gap-[11px]">
               <li className="flex items-center gap-2.5 text-sm text-slate-300">
@@ -216,7 +226,7 @@ export default function Signup() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[13px] font-medium">
               {error}
             </div>
           )}
@@ -224,18 +234,18 @@ export default function Signup() {
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label
-                htmlFor="name"
+                htmlFor="fullName"
                 className="block text-[13px] font-semibold text-slate-800 mb-1.5"
               >
                 Full Name
               </label>
               <div className="flex items-center border border-slate-300 rounded-lg px-3 bg-white transition-colors focus-within:border-[#0066ff] focus-within:ring-3 focus-within:ring-[#0066ff]/10">
                 <input
-                  id="name"
-                  name="name"
+                  id="fullName"
+                  name="fullName"
                   type="text"
                   placeholder="Enter your full name"
-                  value={formData.name}
+                  value={formData.fullName}
                   onChange={handleChange}
                   required
                   className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
@@ -266,7 +276,7 @@ export default function Signup() {
 
             <div className="mb-4">
               <label
-                htmlFor="phone"
+                htmlFor="mobile"
                 className="block text-[13px] font-semibold text-slate-800 mb-1.5"
               >
                 Mobile Number
@@ -276,11 +286,11 @@ export default function Signup() {
                   +91
                 </span>
                 <input
-                  id="phone"
-                  name="phone"
+                  id="mobile"
+                  name="mobile"
                   type="tel"
                   placeholder="Enter mobile number (for scout contact)"
-                  value={formData.phone}
+                  value={formData.mobile}
                   onChange={handleChange}
                   required
                   className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
@@ -300,10 +310,11 @@ export default function Signup() {
                   id="password"
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Create a password"
+                  placeholder="Create a strong password"
                   value={formData.password}
                   onChange={handleChange}
                   required
+                  minLength={6}
                   className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
                 />
                 <button
@@ -332,7 +343,7 @@ export default function Signup() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc] disabled:opacity-60"
+              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading
                 ? "Creating account..."

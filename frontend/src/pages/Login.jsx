@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-const API_BASE = "http://localhost:5001/api/auth";
-
 export default function Login() {
   const navigate = useNavigate();
   const [role, setRole] = useState("player");
@@ -16,39 +14,43 @@ export default function Login() {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
+    setLoading(true);
 
     try {
-      const res = await fetch(`${API_BASE}/login`, {
+      const response = await fetch("http://localhost:5001/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
         }),
       });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Invalid email or password.");
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Login failed. Please try again.");
         setLoading(false);
         return;
       }
-
+      // Save JWT token and user data
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      alert("Login successful!");
-      navigate("/");
+
+      // Redirect based on onboarding status
+      if (data.user.role === "PLAYER" && !data.user.playerProfile?.sport) {
+        navigate("/onboarding");
+      } else {
+        navigate("/dashboard");
+      }
     } catch (err) {
       console.error("Login Error:", err);
-      setError("Unable to connect to the server. Please try again later.");
+      setError("Server se connect nahi ho paya. Backend chal raha hai?");
     } finally {
       setLoading(false);
     }
@@ -212,7 +214,7 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[13px] font-medium">
               {error}
             </div>
           )}
@@ -278,7 +280,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc] disabled:opacity-60"
+              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading
                 ? "Signing in..."
