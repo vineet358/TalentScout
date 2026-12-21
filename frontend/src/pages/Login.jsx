@@ -1,11 +1,14 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Login() {
+  const navigate = useNavigate();
   const [role, setRole] = useState("player");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
-    mobile: "",
+    email: "",
     password: "",
   });
 
@@ -13,14 +16,44 @@ export default function Login() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Login Submitted:", { ...formData, role });
-    alert(
-      `Signing in as ${
-        role === "player" ? "Player (Athlete)" : "Coach / Scout"
-      }!`
-    );
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:5001/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Login failed. Please try again.");
+        setLoading(false);
+        return;
+      }
+      // Save JWT token and user data
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // Redirect based on onboarding status
+      if (data.user.role === "PLAYER" && !data.user.playerProfile?.sport) {
+        navigate("/onboarding");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (err) {
+      console.error("Login Error:", err);
+      setError("Server se connect nahi ho paya. Backend chal raha hai?");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -176,28 +209,31 @@ export default function Login() {
           {/* Divider */}
           <div className="flex items-center my-[18px] text-xs text-slate-400">
             <div className="flex-1 border-b border-slate-200" />
-            <span className="px-3">or sign in with mobile</span>
+            <span className="px-3">or sign in with email</span>
             <div className="flex-1 border-b border-slate-200" />
           </div>
+
+          {error && (
+            <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[13px] font-medium">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label
-                htmlFor="login-mobile"
+                htmlFor="login-email"
                 className="block text-[13px] font-semibold text-slate-800 mb-1.5"
               >
-                Mobile Number
+                Email Address
               </label>
               <div className="flex items-center border border-slate-300 rounded-lg px-3 bg-white transition-colors focus-within:border-[#0066ff] focus-within:ring-3 focus-within:ring-[#0066ff]/10">
-                <span className="text-[13px] font-semibold text-slate-700 pr-2.5 mr-2.5 border-r border-slate-200">
-                  +91
-                </span>
                 <input
-                  id="login-mobile"
-                  name="mobile"
-                  type="tel"
-                  placeholder="Enter your registered mobile number"
-                  value={formData.mobile}
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your registered email"
+                  value={formData.email}
                   onChange={handleChange}
                   required
                   className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
@@ -243,9 +279,12 @@ export default function Login() {
 
             <button
               type="submit"
-              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc]"
+              disabled={loading}
+              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc] disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {role === "player"
+              {loading
+                ? "Signing in..."
+                : role === "player"
                 ? "Sign In as Player →"
                 : "Sign In as Coach →"}
             </button>

@@ -1,27 +1,71 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Signup() {
+  const navigate = useNavigate();
   const [role, setRole] = useState("player");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
+    email: "",
     mobile: "",
-    sport: "",
+    password: "",
   });
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const payload = { ...formData, role };
-    console.log("Signup Submitted:", payload);
-    alert(
-      `Account created for ${formData.fullName} as ${
-        role === "player" ? "Player (Athlete)" : "Coach / Scout"
-      }!`
-    );
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:5001/api/auth/signup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.fullName,
+          email: formData.email,
+          phone: formData.mobile,
+          password: formData.password,
+          role: role === "player" ? "PLAYER" : "COACH",
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Signup failed. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      // Save JWT token and user data
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+      }
+      if (data.user) {
+        localStorage.setItem("user", JSON.stringify(data.user));
+      }
+
+      // Redirect to onboarding for players
+      if (role === "player") {
+        navigate("/onboarding");
+      } else {
+        navigate("/dashboard");
+      }
+    } catch (err) {
+      console.error("Signup Error:", err);
+      setError("Server se connect nahi ho paya. Backend chal raha hai?");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -181,6 +225,12 @@ export default function Signup() {
             <div className="flex-1 border-b border-slate-200" />
           </div>
 
+          {error && (
+            <div className="mb-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[13px] font-medium">
+              {error}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit}>
             <div className="mb-4">
               <label
@@ -196,6 +246,27 @@ export default function Signup() {
                   type="text"
                   placeholder="Enter your full name"
                   value={formData.fullName}
+                  onChange={handleChange}
+                  required
+                  className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
+                />
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <label
+                htmlFor="email"
+                className="block text-[13px] font-semibold text-slate-800 mb-1.5"
+              >
+                Email Address
+              </label>
+              <div className="flex items-center border border-slate-300 rounded-lg px-3 bg-white transition-colors focus-within:border-[#0066ff] focus-within:ring-3 focus-within:ring-[#0066ff]/10">
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="Enter your email address"
+                  value={formData.email}
                   onChange={handleChange}
                   required
                   className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
@@ -229,32 +300,30 @@ export default function Signup() {
 
             <div className="mb-4">
               <label
-                htmlFor="sport"
+                htmlFor="password"
                 className="block text-[13px] font-semibold text-slate-800 mb-1.5"
               >
-                {role === "player"
-                  ? "Preferred Sport"
-                  : "Primary Sport / Discipline"}
+                Password
               </label>
               <div className="flex items-center border border-slate-300 rounded-lg px-3 bg-white transition-colors focus-within:border-[#0066ff] focus-within:ring-3 focus-within:ring-[#0066ff]/10">
-                <select
-                  id="sport"
-                  name="sport"
-                  value={formData.sport}
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Create a strong password"
+                  value={formData.password}
                   onChange={handleChange}
                   required
-                  className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent"
+                  minLength={6}
+                  className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
+                />
+                <button
+                  type="button"
+                  className="bg-transparent border-none cursor-pointer text-slate-500 text-xs font-semibold pl-2"
+                  onClick={() => setShowPassword(!showPassword)}
                 >
-                  <option value="">
-                    Select Sport (Cricket, Football, Athletics...)
-                  </option>
-                  <option value="Cricket">Cricket</option>
-                  <option value="Football">Football</option>
-                  <option value="Athletics">Athletics</option>
-                  <option value="Kabaddi">Kabaddi</option>
-                  <option value="Badminton">Badminton</option>
-                  <option value="Hockey">Hockey</option>
-                </select>
+                  {showPassword ? "Hide" : "Show"}
+                </button>
               </div>
             </div>
 
@@ -273,9 +342,12 @@ export default function Signup() {
 
             <button
               type="submit"
-              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc]"
+              disabled={loading}
+              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc] disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {role === "player"
+              {loading
+                ? "Creating account..."
+                : role === "player"
                 ? "Create Player Account →"
                 : "Create Coach Account →"}
             </button>
