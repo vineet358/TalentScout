@@ -1,21 +1,28 @@
-import { useState } from 'react'
-import './App.css'
-import { Routes, Route } from "react-router-dom";
+import './App.css';
+import { Routes, Route, useLocation } from "react-router-dom";
 import Home from './pages/Home';
 import Login from './pages/Login';
-import Register from './pages/Register';
+import Signup from './pages/Signup';
+import Admin from './pages/Admin';
 import Navbar from './components/Navbar';
+
 function App() {
+  const location = useLocation();
+  const path = location.pathname.toLowerCase();
+  const hideNavbar = ["/login", "/signup", "/register", "/admin"].includes(path);
+
   return (
-      <div>
-    <Navbar/>
-    <Routes>
-       <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-    </Routes>
-       </div>
-  )
+    <div>
+      {!hideNavbar && <Navbar />}
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/register" element={<Signup />} />
+        <Route path="/admin" element={<Admin />} />
+      </Routes>
+    </div>
+  );
 }
 
-export default App
+export default App;
