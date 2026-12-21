@@ -2,8 +2,8 @@ import './App.css';
 import { Routes, Route, useLocation } from "react-router-dom";
 import Home from './pages/Home';
 import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Admin from './pages/Admin';
+import Signup from './pages/signup';
+import Admin from './pages/admin';
 import Navbar from './components/Navbar';
 
 function App() {
