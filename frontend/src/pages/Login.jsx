@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import "./Auth.css";
 
 export default function Login() {
   const [role, setRole] = useState("player");
@@ -18,88 +17,139 @@ export default function Login() {
     e.preventDefault();
     console.log("Login Submitted:", { ...formData, role });
     alert(
-      `Signing in as ${role === "player" ? "Player (Athlete)" : "Coach / Scout"}!`
+      `Signing in as ${
+        role === "player" ? "Player (Athlete)" : "Coach / Scout"
+      }!`
     );
   };
 
   return (
-    <div className="auth-container">
+    <div className="flex flex-col lg:flex-row min-h-screen w-full font-sans text-slate-900 bg-slate-50">
       {/* LEFT PANEL */}
-      <div className="auth-left">
+      <div
+        className="flex-[1.05] bg-[#070d1a] text-white px-6 py-7 lg:px-[52px] lg:py-9 flex flex-col justify-between relative overflow-hidden"
+        style={{
+          backgroundImage: `
+            radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.35) 0%, transparent 45%),
+            radial-gradient(circle at 80% 70%, rgba(37, 99, 235, 0.38) 0%, transparent 48%),
+            radial-gradient(circle at 50% 95%, rgba(14, 165, 233, 0.25) 0%, transparent 40%),
+            linear-gradient(rgba(96, 165, 250, 0.16) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(96, 165, 250, 0.16) 1px, transparent 1px)
+          `,
+          backgroundSize: "100% 100%, 100% 100%, 100% 100%, 34px 34px, 34px 34px",
+        }}
+      >
         <div>
-          <Link to="/" className="brand-logo">
-            TALENT<span>SCOUT</span>
+          <Link
+            to="/"
+            className="text-xl font-extrabold tracking-[0.6px] text-white no-underline inline-block"
+          >
+            TALENT<span className="text-blue-500">SCOUT</span>
           </Link>
 
-          <div className="hero-content">
-  
-            <h1 className="hero-title">
+          <div className="mt-7 max-w-[460px]">
+            <h1 className="text-[30px] lg:text-[40px] leading-[1.15] font-extrabold mb-4">
               Welcome back to your sports journey.
             </h1>
-            <p className="hero-subtitle">
-              Track your AI assessments, update your Talent Passport, and connect
-              with verified scouts and academies.
+            <p className="text-[15px] leading-[1.55] text-slate-400 mb-[26px]">
+              Track your AI assessments, update your Talent Passport, and
+              connect with verified scouts and academies.
             </p>
 
-            <ul className="hero-features">
-              <li>
-                <span className="check-icon">✓</span> AI Fitness &amp; Form Assessment
+            <ul className="list-none flex flex-col gap-[11px]">
+              <li className="flex items-center gap-2.5 text-sm text-slate-300">
+                <span className="text-sky-400 font-bold">✓</span> AI Fitness &amp; Form Assessment
               </li>
-              <li>
-                <span className="check-icon">✓</span> Live Anti-Cheat Camera Verification
+              <li className="flex items-center gap-2.5 text-sm text-slate-300">
+                <span className="text-sky-400 font-bold">✓</span> Live Anti-Cheat Camera Verification
               </li>
-              <li>
-                <span className="check-icon">✓</span> Verified Talent Passport &amp; District Rank
+              <li className="flex items-center gap-2.5 text-sm text-slate-300">
+                <span className="text-sky-400 font-bold">✓</span> Verified Talent Passport &amp; District Rank
               </li>
-              <li>
-                <span className="check-icon">✓</span> Direct Trial Invites from Certified Coaches
+              <li className="flex items-center gap-2.5 text-sm text-slate-300">
+                <span className="text-sky-400 font-bold">✓</span> Direct Trial Invites from Certified Coaches
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="hero-cards">
-          <div className="card-wrap left">
-            <img src="/sport-1.png" alt="Cricket athlete" />
-            <span className="card-label">U-17 CRICKET</span>
+        {/* Angled Athlete Photo Cards */}
+        <div className="hidden lg:flex items-end justify-center mt-8 pb-2">
+          <div className="relative w-[140px] h-[190px] rounded-2xl overflow-hidden border-2 border-white/90 shadow-[0_22px_35px_rgba(0,0,0,0.55)] bg-gradient-to-br from-blue-900 to-slate-900 -rotate-7 translate-x-[22px] translate-y-[10px] z-[1]">
+            <img
+              src="/sport-1.png"
+              alt="Cricket athlete"
+              className="w-full h-full object-cover block"
+            />
+            <span className="absolute bottom-2.5 left-2.5 bg-slate-900/85 backdrop-blur-xs text-white px-2 py-[3px] rounded-md text-[10px] font-bold tracking-[0.4px] border border-white/15">
+              U-17 CRICKET
+            </span>
           </div>
-          <div className="card-wrap center">
-            <img src="/sport-2.png" alt="Football athlete" />
-            <span className="card-label">U-14 FOOTBALL</span>
+
+          <div className="relative w-[162px] h-[214px] rounded-2xl overflow-hidden border-2 border-blue-300 shadow-[0_22px_35px_rgba(0,0,0,0.55),0_0_28px_rgba(56,189,248,0.45)] bg-gradient-to-br from-blue-900 to-slate-900 -translate-y-1.5 z-[3]">
+            <img
+              src="/sport-2.png"
+              alt="Football athlete"
+              className="w-full h-full object-cover block"
+            />
+            <span className="absolute bottom-2.5 left-2.5 bg-slate-900/85 backdrop-blur-xs text-white px-2 py-[3px] rounded-md text-[10px] font-bold tracking-[0.4px] border border-white/15">
+              U-14 FOOTBALL
+            </span>
           </div>
-          <div className="card-wrap right">
-            <img src="/sport-3.png" alt="Athletics runner" />
-            <span className="card-label">ATHLETICS</span>
+
+          <div className="relative w-[140px] h-[190px] rounded-2xl overflow-hidden border-2 border-white/90 shadow-[0_22px_35px_rgba(0,0,0,0.55)] bg-gradient-to-br from-blue-900 to-slate-900 rotate-7 -translate-x-[22px] translate-y-[12px] z-[2]">
+            <img
+              src="/sport-3.png"
+              alt="Athletics runner"
+              className="w-full h-full object-cover block"
+            />
+            <span className="absolute bottom-2.5 left-2.5 bg-slate-900/85 backdrop-blur-xs text-white px-2 py-[3px] rounded-md text-[10px] font-bold tracking-[0.4px] border border-white/15">
+              ATHLETICS
+            </span>
           </div>
         </div>
       </div>
 
       {/* RIGHT PANEL */}
-      <div className="auth-right">
-        <div className="auth-form-wrapper">
-          <h2 className="form-heading">Sign in to your account</h2>
-          <p className="form-subheading">Continue your assessment and trials</p>
+      <div className="flex-1 bg-white p-6 lg:px-12 lg:py-7 flex flex-col">
+        <div className="w-full max-w-[400px] m-auto py-5">
+          <h2 className="text-[26px] font-extrabold text-center text-slate-900 mb-1.5">
+            Sign in to your account
+          </h2>
+          <p className="text-sm text-slate-500 text-center mb-[22px]">
+            Continue your assessment and trials
+          </p>
 
-          <div className="role-toggle">
+          {/* Role Toggle */}
+          <div className="flex bg-slate-100 p-1 rounded-lg mb-4">
             <button
               type="button"
-              className={`role-btn ${role === "player" ? "active" : ""}`}
+              className={`flex-1 py-2.5 px-3 border-none rounded-md text-[13px] font-semibold cursor-pointer transition-all duration-200 ${
+                role === "player"
+                  ? "bg-[#0066ff] text-white shadow-[0_2px_6px_rgba(0,102,255,0.25)]"
+                  : "bg-transparent text-slate-700"
+              }`}
               onClick={() => setRole("player")}
             >
               Player (Athlete)
             </button>
             <button
               type="button"
-              className={`role-btn ${role === "coach" ? "active" : ""}`}
+              className={`flex-1 py-2.5 px-3 border-none rounded-md text-[13px] font-semibold cursor-pointer transition-all duration-200 ${
+                role === "coach"
+                  ? "bg-[#0066ff] text-white shadow-[0_2px_6px_rgba(0,102,255,0.25)]"
+                  : "bg-transparent text-slate-700"
+              }`}
               onClick={() => setRole("coach")}
             >
               Coach / Scout
             </button>
           </div>
 
+          {/* Google Button */}
           <button
             type="button"
-            className="google-btn"
+            className="w-full py-[11px] px-4 border border-slate-300 rounded-lg bg-white text-slate-900 text-sm font-semibold flex items-center justify-center gap-2.5 cursor-pointer transition-colors hover:bg-slate-50"
             onClick={() => alert("Google Sign-In coming soon!")}
           >
             <svg width="18" height="18" viewBox="0 0 48 48">
@@ -123,15 +173,25 @@ export default function Login() {
             Continue with Google
           </button>
 
-          <div className="divider">
-            <span>or sign in with mobile</span>
+          {/* Divider */}
+          <div className="flex items-center my-[18px] text-xs text-slate-400">
+            <div className="flex-1 border-b border-slate-200" />
+            <span className="px-3">or sign in with mobile</span>
+            <div className="flex-1 border-b border-slate-200" />
           </div>
 
           <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="login-mobile">Mobile Number</label>
-              <div className="input-box">
-                <span className="country-code">+91</span>
+            <div className="mb-4">
+              <label
+                htmlFor="login-mobile"
+                className="block text-[13px] font-semibold text-slate-800 mb-1.5"
+              >
+                Mobile Number
+              </label>
+              <div className="flex items-center border border-slate-300 rounded-lg px-3 bg-white transition-colors focus-within:border-[#0066ff] focus-within:ring-3 focus-within:ring-[#0066ff]/10">
+                <span className="text-[13px] font-semibold text-slate-700 pr-2.5 mr-2.5 border-r border-slate-200">
+                  +91
+                </span>
                 <input
                   id="login-mobile"
                   name="mobile"
@@ -140,18 +200,27 @@ export default function Login() {
                   value={formData.mobile}
                   onChange={handleChange}
                   required
+                  className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
                 />
               </div>
             </div>
 
-            <div className="form-group">
-              <div className="form-row-between">
-                <label htmlFor="login-password">Password</label>
-                <a href="#forgot" className="forgot-link">
+            <div className="mb-4">
+              <div className="flex justify-between items-center mb-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="text-[13px] font-semibold text-slate-800"
+                >
+                  Password
+                </label>
+                <a
+                  href="#forgot"
+                  className="text-xs text-blue-600 no-underline font-medium hover:underline"
+                >
                   Forgot password?
                 </a>
               </div>
-              <div className="input-box">
+              <div className="flex items-center border border-slate-300 rounded-lg px-3 bg-white transition-colors focus-within:border-[#0066ff] focus-within:ring-3 focus-within:ring-[#0066ff]/10">
                 <input
                   id="login-password"
                   name="password"
@@ -160,10 +229,11 @@ export default function Login() {
                   value={formData.password}
                   onChange={handleChange}
                   required
+                  className="w-full border-none outline-none py-[11px] text-sm text-slate-900 bg-transparent placeholder:text-slate-400"
                 />
                 <button
                   type="button"
-                  className="toggle-eye"
+                  className="bg-transparent border-none cursor-pointer text-slate-500 text-xs font-semibold pl-2"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? "Hide" : "Show"}
@@ -171,14 +241,22 @@ export default function Login() {
               </div>
             </div>
 
-            <button type="submit" className="submit-btn">
-              {role === "player" ? "Sign In as Player →" : "Sign In as Coach →"}
+            <button
+              type="submit"
+              className="w-full py-3 px-4 bg-[#0066ff] text-white border-none rounded-lg text-sm font-semibold cursor-pointer transition-colors hover:bg-[#0052cc]"
+            >
+              {role === "player"
+                ? "Sign In as Player →"
+                : "Sign In as Coach →"}
             </button>
           </form>
 
-          <p className="terms-text">
+          <p className="text-center text-xs text-slate-500 mt-4">
             Don&apos;t have an account?{" "}
-            <Link to="/signup" className="switch-link">
+            <Link
+              to="/signup"
+              className="text-blue-600 font-semibold no-underline ml-1 text-sm hover:underline"
+            >
               Sign Up
             </Link>
           </p>
