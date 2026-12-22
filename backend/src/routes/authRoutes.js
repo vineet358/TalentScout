@@ -1,9 +1,9 @@
+require("dotenv").config();
 const express = require("express");
-const bcrypt = require("bcryptjs"); // 1. Fixed: bcryptjs
+const bcrypt = require("bcryptjs"); 
 const prisma = require("../config/db");
 const jwt = require("jsonwebtoken");
 const router = express.Router();
-require("dotenv").config();
 router.post("/signup", async (req, res) => {
   try {
     const { name, email, password, phone } = req.body;
