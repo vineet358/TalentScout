@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import PlayerNavbar from "../components/PlayerNavbar";
 import {
   ArrowRight,
   Upload,
-  LogOut,
   Calendar,
   MapPin,
   Ruler,
@@ -17,24 +17,36 @@ import {
   Target,
 } from "lucide-react";
 
-const Dashboard = () => {
-  const navigate = useNavigate();
+const getInitialPlayer = () => {
+  let savedUser = {};
+  let savedOnboarding = {};
 
-  const [player, setPlayer] = useState({
-    name: "Aman Sharma",
-    sport: "Football",
-    playingRole: "Forward",
-    ageGroup: "U18",
-    dominantSide: "Right Foot",
-    heightCm: 178,
-    weightKg: 68,
-    district: "Haldwani",
-    state: "Uttarakhand",
-    language: "English",
+  try {
+    savedUser = JSON.parse(localStorage.getItem("user")) || {};
+    savedOnboarding = JSON.parse(localStorage.getItem("onboardingData")) || {};
+  } catch {
+    // ignore parse errors
+  }
+
+  return {
+    name: savedUser.name || "Athlete",
+    sport: savedOnboarding.sport || "Football",
+    playingRole: savedOnboarding.playingRole || "Forward",
+    ageGroup: savedOnboarding.ageGroup || "U18",
+    dominantSide: savedOnboarding.dominantSide || "Right Foot",
+    heightCm: savedOnboarding.heightCm || 178,
+    weightKg: savedOnboarding.weightKg || 68,
+    district: savedOnboarding.district || "Haldwani",
+    state: savedOnboarding.state || "Uttarakhand",
+    language: savedOnboarding.language || "English",
     overallScore: 84,
     motionQuality: 82,
     completedTests: 3,
-  });
+  };
+};
+
+const Dashboard = () => {
+  const [player, setPlayer] = useState(getInitialPlayer);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -104,83 +116,12 @@ const Dashboard = () => {
     },
   ];
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/login");
-  };
-
   return (
     <div className="min-h-screen w-full bg-white text-slate-900 font-sans flex flex-col">
-      {/* Top Navbar — Full Width */}
-      <header className="sticky top-0 z-20 w-full bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="w-full px-6 md:px-10 h-16 flex items-center justify-between">
-          <Link
-            to="/dashboard"
-            className="text-xl font-black tracking-[0.14em] uppercase select-none flex items-center"
-          >
-            <span className="text-slate-950">TALENT</span>
-            <span className="bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400 bg-clip-text text-transparent">
-              SCOUT
-            </span>
-          </Link>
+      {/* Shared Top Navbar */}
+      <PlayerNavbar />
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-500">
-            <Link
-              to="/dashboard"
-              className="text-blue-600 font-semibold border-b-2 border-blue-600 py-[21px]"
-            >
-              Dashboard
-            </Link>
-            <Link
-              to="/assessments"
-              className="hover:text-slate-900 transition-colors py-[21px]"
-            >
-              Assessments
-            </Link>
-            <Link
-              to="/drills"
-              className="hover:text-slate-900 transition-colors py-[21px]"
-            >
-              Drills
-            </Link>
-            <Link
-              to="/profile"
-              className="hover:text-slate-900 transition-colors py-[21px]"
-            >
-              My Profile
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-sky-500 text-white font-bold text-xs flex items-center justify-center shadow-sm">
-                {player.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)}
-              </div>
-              <div className="hidden sm:block leading-tight">
-                <p className="text-sm font-semibold text-slate-900">
-                  {player.name}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {player.sport} · {player.playingRole}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={handleLogout}
-              title="Logout"
-              className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section — Football Silhouette sits cleanly to the LEFT of the CTA button */}
+      {/* Hero Section */}
       <section className="relative w-full overflow-hidden border-b border-slate-200/80 bg-gradient-to-r from-white via-white to-blue-50/60">
         <div className="relative z-10 w-full px-6 md:px-10 py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           {/* Left: Greeting + Metadata Pills */}
@@ -230,7 +171,7 @@ const Dashboard = () => {
               viewBox="0 0 260 220"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
-              className="hidden xl:block h-40 w-auto text-blue-600/15 select-none pointer-events-none shrink-0"
+              className="hidden md:block h-32 lg:h-40 w-auto text-blue-600/15 select-none pointer-events-none shrink-0"
               aria-hidden="true"
             >
               <circle cx="155" cy="36" r="16" fill="currentColor" />
@@ -247,7 +188,7 @@ const Dashboard = () => {
                 className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-6 py-3.5 rounded-xl transition-all shadow-sm hover:shadow"
               >
                 <Upload className="w-4 h-4" />
-                Upload Video & Start Test
+                Upload Video &amp; Start Test
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <p className="text-xs text-slate-400">

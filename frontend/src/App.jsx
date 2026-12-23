@@ -7,10 +7,24 @@ import Admin from './pages/admin';
 import Onboarding from './pages/Onboarding';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
+import Assessments from './pages/Assessments';
+import Drills from './pages/Drills';
+import MyProfile from './pages/MyProfile';
+
 function App() {
   const location = useLocation();
   const path = location.pathname.toLowerCase();
-  const hideNavbar = ["/login", "/signup", "/register", "/admin", "/onboarding","/dashboard"].includes(path);
+  const hideNavbar = [
+    "/login",
+    "/signup",
+    "/register",
+    "/admin",
+    "/onboarding",
+    "/dashboard",
+    "/assessments",
+    "/drills",
+    "/profile",
+  ].includes(path);
 
   return (
     <div>
@@ -23,6 +37,9 @@ function App() {
         <Route path="/admin" element={<Admin />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/assessments" element={<Assessments />} />
+        <Route path="/drills" element={<Drills />} />
+        <Route path="/profile" element={<MyProfile />} />
       </Routes>
     </div>
   );
