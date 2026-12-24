@@ -1,26 +1,41 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
 }
+
 enum Role {
   PLAYER
   COACH
   ADMIN
 }
-model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  password      String?        
-  name          String
-  phone         String?
-  role          Role           @default(PLAYER)
-  googleId      String?        @unique
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
 
-  playerProfile PlayerProfile?
+enum VerificationStatus {
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                 String              @id @default(uuid())
+  email              String              @unique
+  password           String?
+  name               String
+  phone              String?
+  role               Role                @default(PLAYER)
+  googleId           String?             @unique
+
+  // Coach verification fields
+  verificationStatus VerificationStatus?
+  academyName        String?
+  documentPath       String?
+
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  playerProfile      PlayerProfile?
 }
 
 model PlayerProfile {
