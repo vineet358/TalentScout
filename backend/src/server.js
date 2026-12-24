@@ -1,11 +1,17 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const authRoutes = require("./routes/authRoutes");
 const playerRoutes = require("./routes/playerRoutes");
+
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Serve uploaded coach documents
+app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+
 app.use("/api/auth", authRoutes);
 app.use("/api/player", playerRoutes);
 
@@ -14,6 +20,7 @@ app.get("/", (req, res) => {
     message: "TalentScout Backend is running",
   });
 });
+
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

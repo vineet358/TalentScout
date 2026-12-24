@@ -39,7 +39,9 @@ export default function Signup() {
 
     // Compulsory document check for Coach
     if (role === "coach" && !documentFile) {
-      setError("Please upload your ID card, academy proof, or coaching certificate.");
+      setError(
+        "Please upload your ID card, academy proof, or coaching certificate."
+      );
       return;
     }
 
@@ -60,7 +62,9 @@ export default function Signup() {
 
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error || data.message || "Signup failed. Please try again.");
+          setError(
+            data.error || data.message || "Signup failed. Please try again."
+          );
           return;
         }
 
@@ -68,61 +72,35 @@ export default function Signup() {
         localStorage.setItem("user", JSON.stringify(data.user));
         navigate("/onboarding");
       } else {
-        // Coach Signup: Convert uploaded file to Base64 so Admin can open/view it
-        const fileDataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(documentFile);
+        // Coach Signup: Send real FormData directly to backend API
+        const payload = new FormData();
+        payload.append("name", formData.name);
+        payload.append("email", formData.email);
+        payload.append("phone", formData.phone);
+        payload.append("password", formData.password);
+        payload.append("academyName", formData.academyName);
+        payload.append("document", documentFile);
+
+        const res = await fetch(`${API_BASE}/coach/signup`, {
+          method: "POST",
+          body: payload, // Do NOT set Content-Type manually for FormData
         });
 
-        const newCoachRequest = {
-          id: Date.now(),
-          name: formData.name,
-          email: formData.email.toLowerCase(),
-          mobile: formData.phone,
-          password: formData.password,
-          academy: formData.academyName,
-          sport: "General",
-          document: documentFile.name,
-          documentData: fileDataUrl, // actual file content for preview
-          status: "pending",
-        };
-
-        const existingRequests = JSON.parse(
-          localStorage.getItem("coachRequests") || "[]"
-        );
-        localStorage.setItem(
-          "coachRequests",
-          JSON.stringify([newCoachRequest, ...existingRequests])
-        );
-
-        // Also send FormData to backend API (when ready)
-        try {
-          const payload = new FormData();
-          payload.append("name", formData.name);
-          payload.append("email", formData.email);
-          payload.append("phone", formData.phone);
-          payload.append("password", formData.password);
-          payload.append("academyName", formData.academyName);
-          payload.append("role", "COACH");
-          payload.append("document", documentFile);
-
-          await fetch(`${API_BASE}/coach/signup`, {
-            method: "POST",
-            body: payload, // Do NOT set Content-Type manually for FormData
-          });
-        } catch (apiErr) {
-          console.log(
-            "Backend coach signup API not ready yet, saved locally for review."
+        const data = await res.json();
+        if (!res.ok) {
+          setError(
+            data.error ||
+              data.message ||
+              "Unable to submit coach application. Please try again."
           );
+          return;
         }
 
         setCoachSubmitted(true);
       }
     } catch (err) {
       console.error("Signup Error:", err);
-      setError("Unable to connect to the server. Please try again later.");
+      setError("Unable to connect to the server. Please check if backend is running.");
     } finally {
       setLoading(false);
     }
