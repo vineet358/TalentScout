@@ -1,35 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-const initialCoaches = [
-  {
-    id: 1,
-    name: "Rajesh Verma",
-    mobile: "+91 9876543210",
-    sport: "Cricket",
-    academy: "Nainital Cricket Academy",
-    document: "NIS_Cert_Rajesh.pdf",
-    status: "pending",
-  },
-  {
-    id: 2,
-    name: "Sunita Rawat",
-    mobile: "+91 9812345678",
-    sport: "Football",
-    academy: "Haldwani FC Youth",
-    document: "AIFF_License_Sunita.pdf",
-    status: "pending",
-  },
-  {
-    id: 3,
-    name: "Vikram Singh",
-    mobile: "+91 9765432109",
-    sport: "Athletics",
-    academy: "Dehradun Track Club",
-    document: "SAI_ID_Vikram.pdf",
-    status: "verified",
-  },
-];
+const API_BASE = "http://localhost:5001";
 
 const initialPlayers = [
   {
@@ -59,62 +31,82 @@ const initialPlayers = [
 ];
 
 const statusBadgeClasses = {
-  pending: "bg-amber-100 text-amber-700",
-  verified: "bg-green-100 text-green-700",
-  rejected: "bg-red-100 text-red-700",
+  UNDER_REVIEW: "bg-amber-100 text-amber-700",
+  APPROVED: "bg-green-100 text-green-700",
+  REJECTED: "bg-red-100 text-red-700",
 };
 
 export default function Admin() {
   const [activeTab, setActiveTab] = useState("overview");
-  const [coaches, setCoaches] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("coachRequests") || "[]");
-      return [...saved, ...initialCoaches];
-    } catch {
-      return initialCoaches;
-    }
-  });
+  const [coaches, setCoaches] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const handleStatusChange = (id, newStatus) => {
-    setCoaches((prev) => {
-      const updated = prev.map((c) =>
-        c.id === id ? { ...c, status: newStatus } : c
-      );
-      // Sync newly signed-up coach requests back to localStorage
-      const savedOnly = updated.filter((c) => c.id > 1000);
-      localStorage.setItem("coachRequests", JSON.stringify(savedOnly));
-      return updated;
-    });
-
-    if (newStatus === "verified") {
-      alert("Coach approved! They can now log in.");
-    } else if (newStatus === "rejected") {
-      alert("Coach application rejected.");
+  const fetchCoaches = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_BASE}/api/auth/admin/coaches`);
+      const data = await res.json();
+      if (res.ok) {
+        setCoaches(data.coaches || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch coaches:", err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleViewDocument = (coach) => {
-    if (!coach.documentData) {
-      alert(
-        `No preview available for "${coach.document}" (uploaded before preview was enabled, or this is a demo entry).`
+  useEffect(() => {
+    fetchCoaches();
+  }, []);
+
+  const handleStatusChange = async (id, action) => {
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/auth/admin/coaches/${id}/${action}`,
+        {
+          method: "PATCH",
+        }
       );
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Action failed");
+        return;
+      }
+
+      const newStatus = action === "approve" ? "APPROVED" : "REJECTED";
+      setCoaches((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, verificationStatus: newStatus } : c
+        )
+      );
+
+      if (action === "approve") {
+        alert("Coach approved! Notification email sent.");
+      } else {
+        alert("Coach application rejected.");
+      }
+    } catch (err) {
+      console.error("Status update error:", err);
+      alert("Unable to connect to server.");
+    }
+  };
+
+  const handleViewDocument = (documentPath) => {
+    if (!documentPath) {
+      alert("No document uploaded.");
       return;
     }
-
-    const newWindow = window.open();
-    if (newWindow) {
-      newWindow.document.write(
-        `<iframe src="${coach.documentData}" style="width:100%;height:100vh;border:none;" title="${coach.document}"></iframe>`
-      );
-      newWindow.document.title = coach.document;
-    } else {
-      alert("Please allow pop-ups in your browser to view the document.");
-    }
+    window.open(`${API_BASE}${documentPath}`, "_blank", "noopener,noreferrer");
   };
 
-  const pendingCoaches = coaches.filter((c) => c.status === "pending");
-  const verifiedCoaches = coaches.filter((c) => c.status === "verified");
+  const pendingCoaches = coaches.filter(
+    (c) => c.verificationStatus === "UNDER_REVIEW"
+  );
+  const verifiedCoaches = coaches.filter(
+    (c) => c.verificationStatus === "APPROVED"
+  );
 
   const filteredPlayers = initialPlayers.filter(
     (p) =>
@@ -126,8 +118,8 @@ export default function Admin() {
   const filteredCoaches = coaches.filter(
     (c) =>
       c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.sport.toLowerCase().includes(search.toLowerCase()) ||
-      c.academy.toLowerCase().includes(search.toLowerCase())
+      (c.academyName || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.email || "").toLowerCase().includes(search.toLowerCase())
   );
 
   const navBtnClass = (tab) =>
@@ -210,7 +202,7 @@ export default function Admin() {
           <input
             type="text"
             className="px-3.5 py-[9px] border border-slate-300 rounded-lg text-[13px] w-full md:w-[240px] outline-none bg-white focus:border-[#0066ff]"
-            placeholder="Search name, sport, location..."
+            placeholder="Search name, academy, email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -229,7 +221,7 @@ export default function Admin() {
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <div className="text-[13px] text-slate-500 font-medium mb-2">
-                Verified Coaches
+                Approved Coaches
               </div>
               <div className="text-[28px] font-extrabold text-green-600">
                 {verifiedCoaches.length}
@@ -237,7 +229,7 @@ export default function Admin() {
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-[0_2px_6px_rgba(15,23,42,0.04)]">
               <div className="text-[13px] text-slate-500 font-medium mb-2">
-                Pending Requests
+                Under Review
               </div>
               <div className="text-[28px] font-extrabold text-amber-600">
                 {pendingCoaches.length}
@@ -260,7 +252,11 @@ export default function Admin() {
             <h2 className="text-base font-bold mb-4 text-slate-900">
               Pending Coach Verification Requests
             </h2>
-            {pendingCoaches.length === 0 ? (
+            {loading ? (
+              <div className="text-center text-slate-500 py-7 text-sm">
+                Loading coach requests...
+              </div>
+            ) : pendingCoaches.length === 0 ? (
               <div className="text-center text-slate-500 py-7 text-sm">
                 No pending requests right now.
               </div>
@@ -272,7 +268,7 @@ export default function Admin() {
                       Coach Name
                     </th>
                     <th className="text-left px-3 py-[11px] bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                      Sport
+                      Email
                     </th>
                     <th className="text-left px-3 py-[11px] bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                       Academy / Org
@@ -294,19 +290,19 @@ export default function Admin() {
                       <td className="px-3 py-[13px] text-slate-800">
                         <strong>{coach.name}</strong>
                         <div className="text-xs text-slate-500">
-                          {coach.mobile}
+                          {coach.phone}
                         </div>
                       </td>
                       <td className="px-3 py-[13px] text-slate-800">
-                        {coach.sport}
+                        {coach.email}
                       </td>
                       <td className="px-3 py-[13px] text-slate-800">
-                        {coach.academy}
+                        {coach.academyName}
                       </td>
                       <td className="px-3 py-[13px] text-slate-800">
                         <button
                           className="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer bg-blue-50 text-[#0066ff] border border-blue-200 hover:bg-blue-100"
-                          onClick={() => handleViewDocument(coach)}
+                          onClick={() => handleViewDocument(coach.documentPath)}
                         >
                           View ID / Cert
                         </button>
@@ -316,15 +312,15 @@ export default function Admin() {
                           <button
                             className="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer border-none bg-green-600 text-white hover:bg-green-700"
                             onClick={() =>
-                              handleStatusChange(coach.id, "verified")
+                              handleStatusChange(coach.id, "approve")
                             }
                           >
-                            Verify
+                            Approve
                           </button>
                           <button
                             className="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer border-none bg-red-500 text-white hover:bg-red-600"
                             onClick={() =>
-                              handleStatusChange(coach.id, "rejected")
+                              handleStatusChange(coach.id, "reject")
                             }
                           >
                             Reject
@@ -352,10 +348,7 @@ export default function Admin() {
                     Name
                   </th>
                   <th className="text-left px-3 py-[11px] bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                    Mobile
-                  </th>
-                  <th className="text-left px-3 py-[11px] bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                    Sport
+                    Email
                   </th>
                   <th className="text-left px-3 py-[11px] bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                     Academy
@@ -373,23 +366,21 @@ export default function Admin() {
                   >
                     <td className="px-3 py-[13px] text-slate-800">
                       <strong>{coach.name}</strong>
+                      <div className="text-xs text-slate-500">{coach.phone}</div>
                     </td>
                     <td className="px-3 py-[13px] text-slate-800">
-                      {coach.mobile}
+                      {coach.email}
                     </td>
                     <td className="px-3 py-[13px] text-slate-800">
-                      {coach.sport}
-                    </td>
-                    <td className="px-3 py-[13px] text-slate-800">
-                      {coach.academy}
+                      {coach.academyName}
                     </td>
                     <td className="px-3 py-[13px] text-slate-800">
                       <span
                         className={`inline-block px-2.5 py-1 rounded-full text-[11.5px] font-semibold ${
-                          statusBadgeClasses[coach.status] || ""
+                          statusBadgeClasses[coach.verificationStatus] || ""
                         }`}
                       >
-                        {coach.status.toUpperCase()}
+                        {coach.verificationStatus}
                       </span>
                     </td>
                   </tr>
