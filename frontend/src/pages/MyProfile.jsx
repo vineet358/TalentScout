@@ -23,18 +23,35 @@ import {
 import PlayerNavbar from "../components/PlayerNavbar";
 
 const SPORTS_OPTIONS = [
-  "Football",
   "Cricket",
-  "Basketball",
-  "Badminton",
+  "Football",
   "Athletics",
-  "Volleyball",
+  "Kabaddi",
+  "Badminton",
   "Hockey",
 ];
 
-const AGE_GROUPS = ["U14", "U16", "U18", "U21", "Senior"];
-const DOMINANT_SIDES = ["Right Foot", "Left Foot", "Both Feet", "Right Hand", "Left Hand"];
-const LANGUAGES = ["English", "Hindi", "Punjabi", "Marathi", "Tamil", "Telugu", "Bengali"];
+const ROLES_BY_SPORT = {
+  Cricket: ["Batter", "Fast Bowler", "Spin Bowler", "All-rounder", "Wicketkeeper"],
+  Football: ["Striker", "Midfielder", "Defender", "Goalkeeper", "Winger"],
+  Athletics: ["Sprinter (100m/200m)", "Middle Distance", "Long Jump", "High Jump", "Javelin / Throw"],
+  Kabaddi: ["Raider", "Defender (Corner)", "Defender (Cover)", "All-rounder"],
+  Badminton: ["Singles Player", "Doubles Player", "Mixed Doubles"],
+  Hockey: ["Forward", "Midfielder", "Defender", "Goalkeeper"],
+};
+
+const DISTRICTS_BY_STATE = {
+  Uttarakhand: ["Nainital", "Haldwani", "Dehradun", "Almora", "Haridwar", "Udham Singh Nagar", "Pauri Garhwal"],
+  "Uttar Pradesh": ["Agra", "Lucknow", "Kanpur", "Varanasi", "Noida", "Meerut"],
+  Maharashtra: ["Mumbai", "Pune", "Nagpur", "Nashik", "Kolhapur"],
+  Punjab: ["Amritsar", "Ludhiana", "Jalandhar", "Patiala", "Chandigarh"],
+  Haryana: ["Gurugram", "Hisar", "Rohtak", "Bhiwani", "Sonipat"],
+  Delhi: ["New Delhi", "North Delhi", "South Delhi", "East Delhi", "West Delhi"],
+};
+
+const DOMINANT_SIDES = ["Right Hand / Foot", "Left Hand / Foot"];
+const LANGUAGES = ["English", "Hindi"];
+const AGE_GROUPS = ["U14", "U16", "U18", "Senior"];
 
 export default function MyProfile() {
   const navigate = useNavigate();
@@ -48,20 +65,35 @@ export default function MyProfile() {
     } catch {
       // ignore parse errors
     }
+
+    const defaultSport = SPORTS_OPTIONS.includes(o.sport) ? o.sport : "Football";
+    const validRoles = ROLES_BY_SPORT[defaultSport] || [];
+    const defaultRole = validRoles.includes(o.playingRole)
+      ? o.playingRole
+      : validRoles[0] || "Striker";
+
+    const defaultState = DISTRICTS_BY_STATE[o.state] ? o.state : "Uttarakhand";
+    const validDistricts = DISTRICTS_BY_STATE[defaultState] || [];
+    const defaultDistrict = validDistricts.includes(o.district)
+      ? o.district
+      : validDistricts[0] || "Nainital";
+
     return {
       fullName: u.name || "Aman Sharma",
       email: u.email || "aman.sharma@example.com",
       phone: u.phone || "+91 9876543210",
-      sport: o.sport || "Football",
-      playingRole: o.playingRole || "Forward",
-      ageGroup: o.ageGroup || "U18",
-      dominantSide: o.dominantSide || "Right Foot",
+      sport: defaultSport,
+      playingRole: defaultRole,
+      ageGroup: AGE_GROUPS.includes(o.ageGroup) ? o.ageGroup : "U18",
+      dominantSide: DOMINANT_SIDES.includes(o.dominantSide)
+        ? o.dominantSide
+        : "Right Hand / Foot",
       heightCm: String(o.heightCm || "178"),
-      weightKg: String(o.weightKg || "68"),
-      state: o.state || "Uttarakhand",
-      district: o.district || "Haldwani",
+      weightKg: String(o.weightkg || o.weightKg || "68"),
+      state: defaultState,
+      district: defaultDistrict,
       city: o.city || "Haldwani",
-      language: o.language || "English",
+      language: LANGUAGES.includes(o.language) ? o.language : "English",
     };
   }, []);
 
@@ -104,9 +136,7 @@ export default function MyProfile() {
   );
 
   const isSportChanged = formData.sport !== profile.sport;
-  const isRoleChanged =
-    formData.playingRole.trim().toLowerCase() !==
-    profile.playingRole.trim().toLowerCase();
+  const isRoleChanged = formData.playingRole !== profile.playingRole;
 
   const handleEditStart = () => {
     setFormData(profile);
@@ -124,13 +154,26 @@ export default function MyProfile() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const commitSave = (resetProgress = false) => {
-    const cleanedData = {
-      ...formData,
-      playingRole: formData.playingRole.trim() || profile.playingRole,
-    };
+  const handleSportChange = (newSport) => {
+    const firstRole = ROLES_BY_SPORT[newSport]?.[0] || "";
+    setFormData((prev) => ({
+      ...prev,
+      sport: newSport,
+      playingRole: firstRole,
+    }));
+  };
 
-    setProfile(cleanedData);
+  const handleStateChange = (newState) => {
+    const firstDistrict = DISTRICTS_BY_STATE[newState]?.[0] || "";
+    setFormData((prev) => ({
+      ...prev,
+      state: newState,
+      district: firstDistrict,
+    }));
+  };
+
+  const commitSave = (resetProgress = false) => {
+    setProfile(formData);
 
     // Sync with localStorage (replace with backend PATCH API when ready)
     try {
@@ -140,16 +183,17 @@ export default function MyProfile() {
         "onboardingData",
         JSON.stringify({
           ...existingOnboarding,
-          sport: cleanedData.sport,
-          playingRole: cleanedData.playingRole,
-          ageGroup: cleanedData.ageGroup,
-          dominantSide: cleanedData.dominantSide,
-          heightCm: cleanedData.heightCm,
-          weightKg: cleanedData.weightKg,
-          state: cleanedData.state,
-          district: cleanedData.district,
-          city: cleanedData.city,
-          language: cleanedData.language,
+          sport: formData.sport,
+          playingRole: formData.playingRole,
+          ageGroup: formData.ageGroup,
+          dominantSide: formData.dominantSide,
+          heightCm: formData.heightCm,
+          weightkg: formData.weightKg,
+          weightKg: formData.weightKg,
+          state: formData.state,
+          district: formData.district,
+          city: formData.city,
+          language: formData.language,
           ...(resetProgress ? { overallScore: 0, motionQuality: 0 } : {}),
         })
       );
@@ -169,7 +213,6 @@ export default function MyProfile() {
       setShowWarningModal(true);
       return;
     }
-    // Baaki normal fields (height, weight, city, etc.) bina popup ke seedha save karo
     commitSave(false);
   };
 
@@ -347,7 +390,7 @@ export default function MyProfile() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6 border-t border-slate-200/80 pt-6">
-                {/* Primary Sport */}
+                {/* Primary Sport Dropdown */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                     <Trophy className="w-4 h-4" />
@@ -359,9 +402,7 @@ export default function MyProfile() {
                     {isEditing ? (
                       <select
                         value={formData.sport}
-                        onChange={(e) =>
-                          handleFieldChange("sport", e.target.value)
-                        }
+                        onChange={(e) => handleSportChange(e.target.value)}
                         className={inputClass}
                       >
                         {SPORTS_OPTIONS.map((opt) => (
@@ -378,7 +419,7 @@ export default function MyProfile() {
                   </div>
                 </div>
 
-                {/* Playing Role */}
+                {/* Playing Role Dynamic Dropdown (linked to Sport) */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
                     <User className="w-4 h-4" />
@@ -388,15 +429,19 @@ export default function MyProfile() {
                       Playing Role
                     </p>
                     {isEditing ? (
-                      <input
-                        type="text"
+                      <select
                         value={formData.playingRole}
                         onChange={(e) =>
                           handleFieldChange("playingRole", e.target.value)
                         }
-                        placeholder="e.g. Forward, Striker"
                         className={inputClass}
-                      />
+                      >
+                        {(ROLES_BY_SPORT[formData.sport] || []).map((roleOpt) => (
+                          <option key={roleOpt} value={roleOpt}>
+                            {roleOpt}
+                          </option>
+                        ))}
+                      </select>
                     ) : (
                       <p className="text-sm font-semibold text-slate-900 mt-0.5">
                         {profile.playingRole}
@@ -436,7 +481,7 @@ export default function MyProfile() {
                   </div>
                 </div>
 
-                {/* Dominant Side */}
+                {/* Dominant Side Dropdown */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-9 h-9 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0">
                     <Footprints className="w-4 h-4" />
@@ -568,7 +613,7 @@ export default function MyProfile() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-slate-400">
-                      Village / City
+                      Village / Town / City
                     </p>
                     {isEditing ? (
                       <input
@@ -587,7 +632,7 @@ export default function MyProfile() {
                   </div>
                 </div>
 
-                {/* District & State */}
+                {/* State & District Cascading Dropdowns */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                     <MapPin className="w-4 h-4" />
@@ -598,24 +643,30 @@ export default function MyProfile() {
                     </p>
                     {isEditing ? (
                       <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="text"
+                        <select
+                          value={formData.state}
+                          onChange={(e) => handleStateChange(e.target.value)}
+                          className={inputClass}
+                        >
+                          {Object.keys(DISTRICTS_BY_STATE).map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                        <select
                           value={formData.district}
                           onChange={(e) =>
                             handleFieldChange("district", e.target.value)
                           }
-                          placeholder="District"
                           className={inputClass}
-                        />
-                        <input
-                          type="text"
-                          value={formData.state}
-                          onChange={(e) =>
-                            handleFieldChange("state", e.target.value)
-                          }
-                          placeholder="State"
-                          className={inputClass}
-                        />
+                        >
+                          {(DISTRICTS_BY_STATE[formData.state] || []).map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     ) : (
                       <p className="text-sm font-semibold text-slate-900 mt-0.5">
@@ -625,7 +676,7 @@ export default function MyProfile() {
                   </div>
                 </div>
 
-                {/* Preferred Language */}
+                {/* Preferred Language Dropdown */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                     <Globe className="w-4 h-4" />
