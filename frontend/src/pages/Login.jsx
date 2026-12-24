@@ -22,6 +22,49 @@ export default function Login() {
     setLoading(true);
 
     try {
+      // Check local coach verification requests first
+      const coachRequests = JSON.parse(
+        localStorage.getItem("coachRequests") || "[]"
+      );
+      const matchedCoach = coachRequests.find(
+        (c) => c.email.toLowerCase() === formData.email.toLowerCase()
+      );
+
+      if (matchedCoach) {
+        if (matchedCoach.password !== formData.password) {
+          setError("Invalid email or password.");
+          setLoading(false);
+          return;
+        }
+        if (matchedCoach.status === "pending") {
+          setError(
+            "Your account is under review. You can log in once verified by our admin team."
+          );
+          setLoading(false);
+          return;
+        }
+        if (matchedCoach.status === "rejected") {
+          setError("Your coach application was rejected by the admin.");
+          setLoading(false);
+          return;
+        }
+        if (matchedCoach.status === "verified") {
+          localStorage.setItem(
+            "user",
+            JSON.stringify({
+              name: matchedCoach.name,
+              email: matchedCoach.email,
+              role: "COACH",
+              academy: matchedCoach.academy,
+            })
+          );
+          navigate("/dashboard");
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Standard Backend Login (for Players or backend-managed accounts)
       const response = await fetch("http://localhost:5001/api/auth/login", {
         method: "POST",
         headers: {
