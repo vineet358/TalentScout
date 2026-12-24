@@ -66,13 +66,51 @@ const statusBadgeClasses = {
 
 export default function Admin() {
   const [activeTab, setActiveTab] = useState("overview");
-  const [coaches, setCoaches] = useState(initialCoaches);
+  const [coaches, setCoaches] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("coachRequests") || "[]");
+      return [...saved, ...initialCoaches];
+    } catch {
+      return initialCoaches;
+    }
+  });
   const [search, setSearch] = useState("");
 
   const handleStatusChange = (id, newStatus) => {
-    setCoaches((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
-    );
+    setCoaches((prev) => {
+      const updated = prev.map((c) =>
+        c.id === id ? { ...c, status: newStatus } : c
+      );
+      // Sync newly signed-up coach requests back to localStorage
+      const savedOnly = updated.filter((c) => c.id > 1000);
+      localStorage.setItem("coachRequests", JSON.stringify(savedOnly));
+      return updated;
+    });
+
+    if (newStatus === "verified") {
+      alert("Coach approved! They can now log in.");
+    } else if (newStatus === "rejected") {
+      alert("Coach application rejected.");
+    }
+  };
+
+  const handleViewDocument = (coach) => {
+    if (!coach.documentData) {
+      alert(
+        `No preview available for "${coach.document}" (uploaded before preview was enabled, or this is a demo entry).`
+      );
+      return;
+    }
+
+    const newWindow = window.open();
+    if (newWindow) {
+      newWindow.document.write(
+        `<iframe src="${coach.documentData}" style="width:100%;height:100vh;border:none;" title="${coach.document}"></iframe>`
+      );
+      newWindow.document.title = coach.document;
+    } else {
+      alert("Please allow pop-ups in your browser to view the document.");
+    }
   };
 
   const pendingCoaches = coaches.filter((c) => c.status === "pending");
@@ -268,9 +306,7 @@ export default function Admin() {
                       <td className="px-3 py-[13px] text-slate-800">
                         <button
                           className="px-3 py-1.5 rounded-md text-xs font-semibold cursor-pointer bg-blue-50 text-[#0066ff] border border-blue-200 hover:bg-blue-100"
-                          onClick={() =>
-                            alert(`Viewing document: ${coach.document}`)
-                          }
+                          onClick={() => handleViewDocument(coach)}
                         >
                           View ID / Cert
                         </button>
