@@ -17,6 +17,55 @@ const calculateAgeGroup = (dob) => {
   return "Senior";
 };
 
+// NEW: Fetch logged-in player's real profile from DB
+router.get("/profile", verifyToken, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) {
+      return res.status(401).json({ success: false, message: "Unauthorized: userId missing" });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        playerProfile: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    const profile = user.playerProfile
+      ? {
+          ...user.playerProfile,
+          ageGroup: user.playerProfile.dob
+            ? calculateAgeGroup(user.playerProfile.dob)
+            : "U18",
+        }
+      : null;
+
+    return res.status(200).json({
+      success: true,
+      user: {
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+      },
+      profile,
+    });
+  } catch (error) {
+    console.error("Get Profile Error:", error);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+});
+
+// EXISTING: Save/Update onboarding & profile details
 router.put("/onboarding", verifyToken, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
@@ -80,7 +129,10 @@ router.put("/onboarding", verifyToken, async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Onboarding completed successfully",
-      profile,
+      profile: {
+        ...profile,
+        ageGroup: calculateAgeGroup(profile.dob),
+      },
     });
   } catch (error) {
     console.error(error);
