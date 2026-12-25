@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -21,6 +21,8 @@ import {
   Check,
 } from "lucide-react";
 import PlayerNavbar from "../components/PlayerNavbar";
+
+const API_BASE = "http://localhost:5001/api/player";
 
 const SPORTS_OPTIONS = [
   "Cricket",
@@ -53,58 +55,118 @@ const DOMINANT_SIDES = ["Right Hand / Foot", "Left Hand / Foot"];
 const LANGUAGES = ["English", "Hindi"];
 const AGE_GROUPS = ["U14", "U16", "U18", "Senior"];
 
+const EMPTY_PROFILE = {
+  fullName: "",
+  email: "",
+  phone: "",
+  sport: "Football",
+  playingRole: "Striker",
+  ageGroup: "U18",
+  dob: "",
+  gender: "Male",
+  dominantSide: "Right Hand / Foot",
+  heightCm: "",
+  weightKg: "",
+  state: "Uttarakhand",
+  district: "Nainital",
+  city: "",
+  language: "English",
+};
+
 export default function MyProfile() {
   const navigate = useNavigate();
 
-  const initialData = useMemo(() => {
-    let u = {};
-    let o = {};
-    try {
-      u = JSON.parse(localStorage.getItem("user")) || {};
-      o = JSON.parse(localStorage.getItem("onboardingData")) || {};
-    } catch {
-      // ignore parse errors
-    }
-
-    const defaultSport = SPORTS_OPTIONS.includes(o.sport) ? o.sport : "Football";
-    const validRoles = ROLES_BY_SPORT[defaultSport] || [];
-    const defaultRole = validRoles.includes(o.playingRole)
-      ? o.playingRole
-      : validRoles[0] || "Striker";
-
-    const defaultState = DISTRICTS_BY_STATE[o.state] ? o.state : "Uttarakhand";
-    const validDistricts = DISTRICTS_BY_STATE[defaultState] || [];
-    const defaultDistrict = validDistricts.includes(o.district)
-      ? o.district
-      : validDistricts[0] || "Nainital";
-
-    return {
-      fullName: u.name || "Aman Sharma",
-      email: u.email || "aman.sharma@example.com",
-      phone: u.phone || "+91 9876543210",
-      sport: defaultSport,
-      playingRole: defaultRole,
-      ageGroup: AGE_GROUPS.includes(o.ageGroup) ? o.ageGroup : "U18",
-      dominantSide: DOMINANT_SIDES.includes(o.dominantSide)
-        ? o.dominantSide
-        : "Right Hand / Foot",
-      heightCm: String(o.heightCm || "178"),
-      weightKg: String(o.weightkg || o.weightKg || "68"),
-      state: defaultState,
-      district: defaultDistrict,
-      city: o.city || "Haldwani",
-      language: LANGUAGES.includes(o.language) ? o.language : "English",
-    };
-  }, []);
-
-  const [profile, setProfile] = useState(initialData);
-  const [formData, setFormData] = useState(initialData);
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [formData, setFormData] = useState(EMPTY_PROFILE);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const initials = profile.fullName
+  // Fetch REAL profile data from backend API on mount
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+        const res = await fetch(`${API_BASE}/profile`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || "Failed to load profile");
+        }
+
+        const u = data.user || {};
+        const p = data.profile || {};
+
+        const mapped = {
+          fullName: u.name || "",
+          email: u.email || "",
+          phone: u.phone || "Not provided",
+          sport: SPORTS_OPTIONS.includes(p.sport) ? p.sport : "Football",
+          playingRole: p.playingRole || "Striker",
+          ageGroup: AGE_GROUPS.includes(p.ageGroup) ? p.ageGroup : "U18",
+          dob: p.dob ? new Date(p.dob).toISOString().split("T")[0] : "",
+          gender: p.gender || "Male",
+          dominantSide: DOMINANT_SIDES.includes(p.dominantSide)
+            ? p.dominantSide
+            : "Right Hand / Foot",
+          heightCm: p.heightCm ? String(p.heightCm) : "",
+          weightKg: p.weightKg ? String(p.weightKg) : "",
+          state: DISTRICTS_BY_STATE[p.state] ? p.state : "Uttarakhand",
+          district: p.district || "Nainital",
+          city: p.village || "",
+          language: LANGUAGES.includes(p.language) ? p.language : "English",
+        };
+
+        setProfile(mapped);
+        setFormData(mapped);
+
+        // Keep localStorage synced so Dashboard / Drills also get fresh data
+        localStorage.setItem("user", JSON.stringify(u));
+        localStorage.setItem(
+          "onboardingData",
+          JSON.stringify({
+            sport: mapped.sport,
+            playingRole: mapped.playingRole,
+            ageGroup: mapped.ageGroup,
+            dominantSide: mapped.dominantSide,
+            dob: mapped.dob,
+            gender: mapped.gender,
+            heightCm: mapped.heightCm,
+            weightkg: mapped.weightKg,
+            weightKg: mapped.weightKg,
+            state: mapped.state,
+            district: mapped.district,
+            city: mapped.city,
+            language: mapped.language,
+          })
+        );
+      } catch (err) {
+        console.error("Fetch Profile Error:", err);
+        setError(err.message || "Could not fetch profile from server.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, [navigate]);
+
+  const initials = (profile.fullName || "U")
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -143,12 +205,14 @@ export default function MyProfile() {
     setFormData(profile);
     setIsEditing(true);
     setSavedNotice(false);
+    setError("");
   };
 
   const handleCancelEdit = () => {
     setFormData(profile);
     setIsEditing(false);
     setShowWarningModal(false);
+    setError("");
   };
 
   const handleFieldChange = (field, value) => {
@@ -173,43 +237,82 @@ export default function MyProfile() {
     }));
   };
 
-  const commitSave = (resetProgress = false) => {
-    setProfile(formData);
+  // Save changes to backend using PUT /api/player/onboarding
+  const commitSave = async (resetProgress = false) => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
 
-    // Sync with localStorage (replace with backend PATCH API when ready)
+    setSaving(true);
+    setError("");
+
     try {
-      const existingOnboarding =
-        JSON.parse(localStorage.getItem("onboardingData")) || {};
+      const res = await fetch(`${API_BASE}/onboarding`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          primarySport: formData.sport,
+          playingRole: formData.playingRole,
+          dominantSide: formData.dominantSide,
+          dob: formData.dob || "2006-01-01",
+          gender: formData.gender || "Male",
+          heightCm: Number(formData.heightCm),
+          weightkg: Number(formData.weightKg),
+          state: formData.state,
+          district: formData.district,
+          cityOrVillage: formData.city || formData.district,
+          preferredLanguage: formData.language,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to update profile");
+      }
+
+      const updatedAgeGroup = data.profile?.ageGroup || formData.ageGroup;
+      const updatedProfile = { ...formData, ageGroup: updatedAgeGroup };
+
+      setProfile(updatedProfile);
       localStorage.setItem(
         "onboardingData",
         JSON.stringify({
-          ...existingOnboarding,
-          sport: formData.sport,
-          playingRole: formData.playingRole,
-          ageGroup: formData.ageGroup,
-          dominantSide: formData.dominantSide,
-          heightCm: formData.heightCm,
-          weightkg: formData.weightKg,
-          weightKg: formData.weightKg,
-          state: formData.state,
-          district: formData.district,
-          city: formData.city,
-          language: formData.language,
+          sport: updatedProfile.sport,
+          playingRole: updatedProfile.playingRole,
+          ageGroup: updatedProfile.ageGroup,
+          dominantSide: updatedProfile.dominantSide,
+          dob: updatedProfile.dob,
+          gender: updatedProfile.gender,
+          heightCm: updatedProfile.heightCm,
+          weightkg: updatedProfile.weightKg,
+          weightKg: updatedProfile.weightKg,
+          state: updatedProfile.state,
+          district: updatedProfile.district,
+          city: updatedProfile.city,
+          language: updatedProfile.language,
           ...(resetProgress ? { overallScore: 0, motionQuality: 0 } : {}),
         })
       );
-    } catch {
-      // ignore storage errors
-    }
 
-    setIsEditing(false);
-    setShowWarningModal(false);
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 3000);
+      setIsEditing(false);
+      setShowWarningModal(false);
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 3000);
+    } catch (err) {
+      console.error("Update Profile Error:", err);
+      setError(err.message || "Unable to save profile changes.");
+      setShowWarningModal(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleSaveClick = () => {
-    // Sirf Primary Sport ya Playing Role change hone par popup dikhao
     if (isSportChanged || isRoleChanged) {
       setShowWarningModal(true);
       return;
@@ -232,6 +335,17 @@ export default function MyProfile() {
 
   const inputClass =
     "w-full mt-1 px-3 py-1.5 text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all";
+
+  if (loading) {
+    return (
+      <div className="min-h-screen w-full bg-white text-slate-900 font-sans flex flex-col">
+        <PlayerNavbar onSignOutClick={() => setShowSignOutModal(true)} />
+        <div className="flex-1 flex items-center justify-center text-sm font-medium text-slate-500">
+          Loading your profile...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-white text-slate-900 font-sans flex flex-col">
@@ -271,23 +385,32 @@ export default function MyProfile() {
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                  disabled={saving}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveClick}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all shadow-sm hover:shadow cursor-pointer border-none"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-all shadow-sm hover:shadow cursor-pointer border-none disabled:opacity-60"
                 >
                   <Check className="w-4 h-4" />
-                  Save Changes
+                  {saving ? "Saving..." : "Save Changes"}
                 </button>
               </>
             )}
           </div>
         </div>
       </section>
+
+      {/* Error Banner */}
+      {error && (
+        <div className="mx-6 md:mx-10 mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+          {error}
+        </div>
+      )}
 
       {/* Main Two-Column Asymmetric Layout */}
       <main className="w-full flex-1 px-6 md:px-10">
@@ -299,7 +422,7 @@ export default function MyProfile() {
                 {initials}
               </div>
               <h2 className="text-2xl font-bold text-slate-950 mt-5 tracking-tight">
-                {profile.fullName}
+                {profile.fullName || "Athlete"}
               </h2>
               <p className="text-sm font-medium text-blue-600 mt-0.5">
                 {profile.sport} · {profile.playingRole} · {profile.ageGroup}
@@ -323,11 +446,10 @@ export default function MyProfile() {
                   Height
                 </p>
                 <p className="text-lg font-bold text-slate-950 mt-1">
-                  {profile.heightCm}
-                  <span className="text-xs font-medium text-slate-400">
-                    {" "}
-                    cm
-                  </span>
+                  {profile.heightCm || "—"}
+                  {profile.heightCm && (
+                    <span className="text-xs font-medium text-slate-400"> cm</span>
+                  )}
                 </p>
               </div>
               <div className="px-2">
@@ -335,11 +457,10 @@ export default function MyProfile() {
                   Weight
                 </p>
                 <p className="text-lg font-bold text-slate-950 mt-1">
-                  {profile.weightKg}
-                  <span className="text-xs font-medium text-slate-400">
-                    {" "}
-                    kg
-                  </span>
+                  {profile.weightKg || "—"}
+                  {profile.weightKg && (
+                    <span className="text-xs font-medium text-slate-400"> kg</span>
+                  )}
                 </p>
               </div>
               <div className="pl-2">
@@ -420,7 +541,7 @@ export default function MyProfile() {
                   </div>
                 </div>
 
-                {/* Playing Role Dynamic Dropdown (linked to Sport) */}
+                {/* Playing Role Dynamic Dropdown */}
                 <div className="flex items-start gap-3.5">
                   <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
                     <User className="w-4 h-4" />
@@ -460,25 +581,9 @@ export default function MyProfile() {
                     <p className="text-xs font-medium text-slate-400">
                       Age Group
                     </p>
-                    {isEditing ? (
-                      <select
-                        value={formData.ageGroup}
-                        onChange={(e) =>
-                          handleFieldChange("ageGroup", e.target.value)
-                        }
-                        className={inputClass}
-                      >
-                        {AGE_GROUPS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <p className="text-sm font-semibold text-slate-900 mt-0.5">
-                        {profile.ageGroup}
-                      </p>
-                    )}
+                    <p className="text-sm font-semibold text-slate-900 mt-0.5">
+                      {profile.ageGroup}
+                    </p>
                   </div>
                 </div>
 
@@ -533,7 +638,7 @@ export default function MyProfile() {
                       />
                     ) : (
                       <p className="text-sm font-semibold text-slate-900 mt-0.5">
-                        {profile.heightCm} cm
+                        {profile.heightCm ? `${profile.heightCm} cm` : "—"}
                       </p>
                     )}
                   </div>
@@ -559,7 +664,7 @@ export default function MyProfile() {
                       />
                     ) : (
                       <p className="text-sm font-semibold text-slate-900 mt-0.5">
-                        {profile.weightKg} kg
+                        {profile.weightKg ? `${profile.weightKg} kg` : "—"}
                       </p>
                     )}
                   </div>
@@ -627,7 +732,7 @@ export default function MyProfile() {
                       />
                     ) : (
                       <p className="text-sm font-semibold text-slate-900 mt-0.5">
-                        {profile.city}
+                        {profile.city || "—"}
                       </p>
                     )}
                   </div>
@@ -710,7 +815,7 @@ export default function MyProfile() {
               </div>
             </section>
 
-            {/* Section 3: Account Note (Sign Out button removed) */}
+            {/* Section 3: Account Note */}
             <section className="border-t border-slate-200/80 pt-6">
               <p className="text-xs text-slate-500 inline-flex items-start gap-2 max-w-lg leading-relaxed">
                 <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
@@ -824,7 +929,6 @@ export default function MyProfile() {
               recovered.
             </p>
 
-            {/* Quick Before -> After Preview */}
             <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
               {isSportChanged && (
                 <div className="flex items-center justify-between">
@@ -852,16 +956,18 @@ export default function MyProfile() {
               <button
                 type="button"
                 onClick={() => setShowWarningModal(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                disabled={saving}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => commitSave(true)}
-                className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors cursor-pointer border-none shadow-sm"
+                disabled={saving}
+                className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors cursor-pointer border-none shadow-sm disabled:opacity-60"
               >
-                Yes, Reset & Save
+                {saving ? "Saving..." : "Yes, Reset & Save"}
               </button>
             </div>
           </div>
