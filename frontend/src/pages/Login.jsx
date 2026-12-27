@@ -30,6 +30,7 @@ export default function Login() {
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
+          role: role.toUpperCase(), // "PLAYER" or "COACH"
         }),
       });
       const data = await response.json();
@@ -164,7 +165,10 @@ export default function Login() {
                   ? "bg-[#0066ff] text-white shadow-[0_2px_6px_rgba(0,102,255,0.25)]"
                   : "bg-transparent text-slate-700"
               }`}
-              onClick={() => setRole("player")}
+              onClick={() => {
+                setRole("player");
+                setError("");
+              }}
             >
               Player (Athlete)
             </button>
@@ -175,7 +179,10 @@ export default function Login() {
                   ? "bg-[#0066ff] text-white shadow-[0_2px_6px_rgba(0,102,255,0.25)]"
                   : "bg-transparent text-slate-700"
               }`}
-              onClick={() => setRole("coach")}
+              onClick={() => {
+                setRole("coach");
+                setError("");
+              }}
             >
               Coach / Scout
             </button>
