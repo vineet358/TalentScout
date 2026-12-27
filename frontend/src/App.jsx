@@ -10,7 +10,7 @@ import Dashboard from './pages/Dashboard';
 import Assessments from './pages/Assessments';
 import Drills from './pages/Drills';
 import MyProfile from './pages/MyProfile';
-
+import UploadTest from "./pages/UploadTest";
 function App() {
   const location = useLocation();
   const path = location.pathname.toLowerCase();
@@ -40,6 +40,7 @@ function App() {
         <Route path="/assessments" element={<Assessments />} />
         <Route path="/drills" element={<Drills />} />
         <Route path="/profile" element={<MyProfile />} />
+        <Route path="/upload" element={<UploadTest />} />
       </Routes>
     </div>
   );

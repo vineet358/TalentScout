@@ -17,6 +17,8 @@ import {
   Target,
 } from "lucide-react";
 
+const API_BASE = "http://localhost:5001";
+
 const getInitialPlayer = () => {
   let savedUser = {};
   let savedOnboarding = {};
@@ -39,80 +41,156 @@ const getInitialPlayer = () => {
     district: savedOnboarding.district || "Haldwani",
     state: savedOnboarding.state || "Uttarakhand",
     language: savedOnboarding.language || "English",
-    overallScore: 84,
-    motionQuality: 82,
-    completedTests: 3,
+    overallScore: 0,
+    motionQuality: null,
+    completedTests: 0,
   };
 };
 
 const Dashboard = () => {
   const [player, setPlayer] = useState(getInitialPlayer);
+  const [assessments, setAssessments] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchProfile = async () => {
+    const fetchDashboardData = async () => {
       const token = localStorage.getItem("token");
-      if (!token) return;
-
+      let savedUser = {};
       try {
-        const res = await fetch("http://localhost:5001/api/player/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.profile) {
-            setPlayer((prev) => ({ ...prev, ...data.profile }));
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch player profile:", err);
+        savedUser = JSON.parse(localStorage.getItem("user")) || {};
+      } catch {
+        // ignore parse errors
       }
+
+      // ✅ YAHAN ADD KIYA HAI: Token (JWT) se userId fallback decode
+      let tokenUserId = null;
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split(".")[1]));
+          tokenUserId = payload.userId || payload.id || payload.sub;
+        } catch {
+          // ignore decode error
+        }
+      }
+
+      const userId =
+        savedUser.id || savedUser._id || savedUser.userId || tokenUserId;
+
+      // 1. Player profile fetch
+      if (token && userId) {
+        try {
+          const res = await fetch(
+            `${API_BASE}/api/player/me?userId=${userId}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            if (data.profile) {
+              setPlayer((prev) => ({
+                ...prev,
+                ...data.profile,
+                // Score ko kabhi overwrite mat hone do
+                overallScore:
+                  prev.completedTests > 0
+                    ? prev.overallScore
+                    : data.profile.overallScore ?? 0,
+                motionQuality: prev.motionQuality,
+                completedTests: prev.completedTests,
+              }));
+            }
+          }
+        } catch (err) {
+          console.error("Failed to fetch player profile:", err);
+        }
+      }
+
+      // 2. Real assessments fetch (har player ka score sirf uske tests ke basis par)
+      if (userId) {
+        try {
+          const res = await fetch(`${API_BASE}/api/assessments/${userId}`);
+          const json = await res.json();
+          if (res.ok && Array.isArray(json.data)) {
+            const list = json.data;
+
+            const formatted = list.slice(0, 5).map((a) => ({
+              id: a.id,
+              name:
+                a.drill === "30m_sprint"
+                  ? "30m Sprint Assessment"
+                  : a.drill.replace(/[-_]/g, " "),
+              date: new Date(a.createdAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "2-digit",
+                year: "numeric",
+              }),
+              score: Math.round(a.overallScore),
+              form: `${Math.round(
+                a.metrics?.consistency ?? a.metrics?.posture ?? a.overallScore
+              )}%`,
+            }));
+
+            setAssessments(formatted);
+
+            if (list.length > 0) {
+              const avgOverall = Math.round(
+                list.reduce((s, a) => s + a.overallScore, 0) / list.length
+              );
+              const avgForm = Math.round(
+                list.reduce(
+                  (s, a) =>
+                    s +
+                    (a.metrics?.consistency ??
+                      a.metrics?.posture ??
+                      a.overallScore),
+                  0
+                ) / list.length
+              );
+
+              setPlayer((prev) => ({
+                ...prev,
+                overallScore: avgOverall,
+                motionQuality: avgForm,
+                completedTests: list.length,
+              }));
+            } else {
+              setPlayer((prev) => ({
+                ...prev,
+                overallScore: 0,
+                motionQuality: null,
+                completedTests: 0,
+              }));
+            }
+          }
+        } catch (err) {
+          console.error("Failed to fetch assessments:", err);
+        }
+      }
+
+      setLoading(false);
     };
 
-    fetchProfile();
+    fetchDashboardData();
   }, []);
-
-  const assessments = [
-    {
-      id: 1,
-      name: "Shooting Accuracy Drill",
-      date: "Dec 20, 2026",
-      score: 87,
-      form: "88%",
-    },
-    {
-      id: 2,
-      name: "Agility & Dribbling Test",
-      date: "Dec 14, 2026",
-      score: 81,
-      form: "79%",
-    },
-    {
-      id: 3,
-      name: "30m Acceleration Sprint",
-      date: "Dec 08, 2026",
-      score: 84,
-      form: "81%",
-    },
-  ];
-
   const drills = [
     {
-      id: 1,
+      id: "30m_sprint",
+      name: "30m Sprint Acceleration",
+      desc: "Build explosive acceleration & stride.",
+      img: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=160&q=80",
+    },
+    {
+      id: "fb-shooting-accuracy",
       name: "Shooting Accuracy Drill",
       desc: "Improve your shooting precision & power.",
       img: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=160&q=80",
     },
     {
-      id: 2,
-      name: "Dribbling Speed Obstacle Drill",
+      id: "basic-agility-t-test",
+      name: "Agility Obstacle (T-Test)",
       desc: "Enhance your close control & timing.",
       img: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=160&q=80",
-    },
-    {
-      id: 3,
-      name: "30m Sprint Acceleration",
-      desc: "Build explosive acceleration & stride.",
-      img: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=160&q=80",
     },
   ];
 
@@ -184,15 +262,15 @@ const Dashboard = () => {
 
             <div className="flex flex-col lg:items-end gap-2 shrink-0">
               <Link
-                to="/upload"
+                to="/upload?drill=30m_sprint"
                 className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-6 py-3.5 rounded-xl transition-all shadow-sm hover:shadow"
               >
                 <Upload className="w-4 h-4" />
-                Upload Video &amp; Start Test
+                Record &amp; Start Test
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <p className="text-xs text-slate-400">
-                Supports MP4, MOV · Instant AI Form Analysis
+                Camera Capture · Instant AI Form Analysis
               </p>
             </div>
           </div>
@@ -212,20 +290,26 @@ const Dashboard = () => {
                 Overall AI Score
               </p>
               <p className="text-3xl font-bold tracking-tight text-slate-950 mt-1">
-                {player.overallScore > 0 ? (
+                {player.completedTests > 0 && player.overallScore > 0 ? (
                   <>
-                    {player.overallScore}
+                    {Math.round(player.overallScore)}
                     <span className="text-base font-medium text-slate-400">
                       {" "}
                       / 100
                     </span>
                   </>
                 ) : (
-                  "Not Assessed"
+                  <span className="text-xl font-semibold text-slate-400">
+                    Not Assessed
+                  </span>
                 )}
               </p>
               <p className="text-xs font-medium text-blue-600 mt-1">
-                Top 12% in {player.ageGroup} {player.sport}
+                {player.completedTests > 0
+                  ? `Based on ${player.completedTests} completed ${
+                      player.completedTests === 1 ? "test" : "tests"
+                    }`
+                  : "Complete a drill to unlock score"}
               </p>
             </div>
           </div>
@@ -239,14 +323,24 @@ const Dashboard = () => {
                 Motion Quality
               </p>
               <p className="text-3xl font-bold tracking-tight text-slate-950 mt-1">
-                {player.motionQuality}
-                <span className="text-lg font-medium text-sky-500">%</span>
+                {player.motionQuality !== null ? (
+                  <>
+                    {player.motionQuality}
+                    <span className="text-lg font-medium text-sky-500">%</span>
+                  </>
+                ) : (
+                  <span className="text-xl font-semibold text-slate-400">
+                    Not Rated
+                  </span>
+                )}
               </p>
               <div className="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full transition-all"
-                  style={{ width: `${player.motionQuality}%` }}
-                />
+                {player.motionQuality !== null && (
+                  <div
+                    className="h-full bg-gradient-to-r from-blue-600 to-sky-400 rounded-full transition-all"
+                    style={{ width: `${player.motionQuality}%` }}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -263,7 +357,9 @@ const Dashboard = () => {
                 {player.completedTests}
               </p>
               <p className="text-xs text-slate-500 mt-1">
-                All assessments verified by AI
+                {player.completedTests > 0
+                  ? "All assessments verified by AI"
+                  : "No tests recorded yet"}
               </p>
             </div>
           </div>
@@ -307,12 +403,24 @@ const Dashboard = () => {
               </Link>
             </div>
 
-            {assessments.length === 0 ? (
+            {loading ? (
+              <div className="py-12 text-center border border-slate-200/80 rounded-xl">
+                <p className="text-sm text-slate-500">
+                  Loading your assessments...
+                </p>
+              </div>
+            ) : assessments.length === 0 ? (
               <div className="py-12 text-center border border-dashed border-slate-200 rounded-xl">
                 <p className="text-sm text-slate-500">
-                  No assessments yet. Upload your first video to get your AI
+                  No assessments yet. Start your first drill to get your AI
                   score.
                 </p>
+                <Link
+                  to="/upload?drill=30m_sprint"
+                  className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
+                >
+                  Start 30m Sprint Test <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
               </div>
             ) : (
               <div className="overflow-x-auto border border-slate-200/80 rounded-xl">
@@ -348,10 +456,10 @@ const Dashboard = () => {
                         </td>
                         <td className="py-4 px-5 text-right whitespace-nowrap">
                           <Link
-                            to={`/assessments/${item.id}`}
+                            to={`/assessments`}
                             className="inline-flex items-center gap-1 text-blue-600 font-semibold text-xs hover:text-blue-700"
                           >
-                            View Report <ArrowRight className="w-3.5 h-3.5" />
+                            View All <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
                         </td>
                       </tr>
