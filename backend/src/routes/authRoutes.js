@@ -134,13 +134,14 @@ router.post("/coach/signup", upload.single("document"), async (req, res) => {
   }
 });
 
-// 3. LOGIN (Blocks UNDER_REVIEW / REJECTED coaches)
+// 3. LOGIN (Matches selected role + blocks UNDER_REVIEW / REJECTED coaches)
 router.post("/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, role } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required" });
     }
+
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
       include: { playerProfile: true },
@@ -148,9 +149,19 @@ router.post("/login", async (req, res) => {
     if (!user) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    // Role mismatch check: Player cannot login from Coach tab and vice-versa
+    if (role && user.role !== role.toUpperCase()) {
+      const registeredAs = user.role === "COACH" ? "Coach" : "Player";
+      const triedAs = role.toUpperCase() === "COACH" ? "Coach" : "Player";
+      return res.status(403).json({
+        error: `This email is registered as a ${registeredAs}. Please switch to the ${registeredAs} tab to sign in (cannot log in as ${triedAs}).`,
+      });
     }
 
     if (user.role === "COACH" && user.verificationStatus === "UNDER_REVIEW") {
