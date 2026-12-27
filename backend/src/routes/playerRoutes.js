@@ -139,5 +139,37 @@ router.put("/onboarding", verifyToken, async (req, res) => {
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 });
+router.get("/me", async (req, res) => {
+  try {
+    const userId = req.user?.id || req.query.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized: User ID missing." });
+    }
+
+    const profile = await prisma.playerProfile.findUnique({
+      where: { userId },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, role: true },
+        },
+      },
+    });
+
+    if (!profile) {
+      return res.status(404).json({ error: "Player profile not found." });
+    }
+
+    return res.status(200).json({
+      success: true,
+      profile: {
+        ...profile,
+        name: profile.user.name,
+      },
+    });
+  } catch (err) {
+    console.error("Fetch Player Profile Error:", err.message);
+    return res.status(500).json({ error: "Failed to fetch player profile." });
+  }
+});
 
 module.exports = router;

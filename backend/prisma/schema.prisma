@@ -36,6 +36,7 @@ model User {
   updatedAt          DateTime            @updatedAt
 
   playerProfile      PlayerProfile?
+  assessments        Assessment[]
 }
 
 model PlayerProfile {
@@ -56,4 +57,16 @@ model PlayerProfile {
   overallScore Float     @default(0)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+model Assessment {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drill        String   @default("30m_sprint")
+  overallScore Float
+  metrics      Json     
+  rawStats     Json    
+  feedback     String[]
+  createdAt    DateTime @default(now())
 }
