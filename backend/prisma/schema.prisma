@@ -63,10 +63,12 @@ model Assessment {
   id           String   @id @default(uuid())
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  drill        String   @default("30m_sprint")
+  drill        String   @default("Sprint Mechanics Assessment")
   overallScore Float
-  metrics      Json     
-  rawStats     Json    
+  metrics      Json
+  rawStats     Json
   feedback     String[]
   createdAt    DateTime @default(now())
+
+  @@index([userId, drill, createdAt])
 }

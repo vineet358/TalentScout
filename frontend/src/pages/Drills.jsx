@@ -14,46 +14,65 @@ import {
   Smartphone,
   Maximize2,
   Sun,
+  BarChart3,
+  ShieldCheck,
 } from "lucide-react";
 import PlayerNavbar from "../components/PlayerNavbar";
 
-// 1. Basic Fitness Drills — Shown to ALL sports
 const BASIC_DRILLS = [
   {
-    id: "basic-sprint-30m",
-    title: "30m Sprint Assessment",
+    id: "sprint",
+    title: "Sprint Mechanics Assessment",
     category: "Speed",
-    duration: "4 mins",
-    level: "Beginner",
-    desc: "Measures explosive acceleration, stride length, and top-end sprint speed.",
+    duration: "5–7 sec clip",
+    level: "All Levels",
+    desc: "Evaluates max-effort sprinting mechanics, velocity index, cadence, stride power, and running posture.",
     img: "/sport-3.png",
-    cameraSetup: "Side view, 6–8 meters away from the track in landscape mode.",
-    aiMetrics: ["Acceleration Burst", "Stride Length", "Body Lean Angle"],
-    steps: [
-      "Mark a clear 30-meter straight lane using cones or chalk.",
-      "Stand behind the start line in a two-point or three-point stance.",
-      "Sprint at maximum effort past the 30m finish mark without slowing down early.",
-      "Rest 2 minutes before recording a second attempt if needed.",
+    cameraSetup: "Side view, 6–8 meters away from the track in landscape mode. Keep your full body in frame.",
+    attemptsRule: "Max 3 valid attempts / week · 15 min cooldown",
+    aiMetrics: ["Velocity Index", "Cadence (steps/s)", "Stride Power", "Forward Lean", "Arm Mechanics"],
+    scoringBreakdown: [
+      { label: "Velocity Index", weight: 30 },
+      { label: "Speed / Cadence", weight: 20 },
+      { label: "Stride Power", weight: 15 },
+      { label: "Posture (Lean)", weight: 15 },
+      { label: "Arm Mechanics", weight: 15 },
+      { label: "Consistency", weight: 5 },
     ],
-    proTip: "Keep your eyes down for the first 10 meters and pump your arms straight front-to-back.",
+    steps: [
+      "Record strictly between 5–7 seconds of continuous max-effort straight-line sprinting.",
+      "Start in an athletic stance with camera fixed on a side profile.",
+      "Run at maximum effort for the entire clip without pausing (>1s pause is rejected).",
+      "Rejected videos (wrong duration or blurry clip) do NOT count toward your weekly limit.",
+    ],
+    proTip: "Pump your arms straight front-to-back with elbows bent near 90° and lean forward 10°–28°.",
   },
   {
-    id: "basic-agility-t-test",
-    title: "Agility Obstacle (T-Test)",
+    id: "agility_t_test",
+    title: "Agility T-Test",
     category: "Agility",
-    duration: "6 mins",
+    duration: "5.5–22 sec clip",
     level: "Intermediate",
-    desc: "Tracks quick footwork, change of direction speed, and low center of gravity.",
+    desc: "Tracks forward sprint, left/right lateral shuffle speed, low stance, and symmetry across all cones.",
     img: "/sport-2.png",
-    cameraSetup: "Front-diagonal view covering all 4 cones in a single frame.",
-    aiMetrics: ["Change of Direction", "Hip Drop & Balance", "Footwork Speed"],
-    steps: [
-      "Place 4 cones in a 'T' shape: 10m straight ahead, then 5m left and 5m right.",
-      "Sprint straight to the center cone and touch it with your right hand.",
-      "Side-shuffle left to the far cone, then shuffle all the way to the right cone.",
-      "Shuffle back to the center cone and backpedal past the start line.",
+    cameraSetup: "Front view facing the athlete so the center, left, and right cones stay inside one frame.",
+    attemptsRule: "Max 3 valid attempts / week · 15 min cooldown",
+    aiMetrics: ["Lateral Speed", "Low Stance", "Left/Right Symmetry", "Posture", "Change of Direction"],
+    scoringBreakdown: [
+      { label: "Lateral Speed", weight: 30 },
+      { label: "Low Stance", weight: 25 },
+      { label: "Lateral Symmetry", weight: 20 },
+      { label: "Posture", weight: 10 },
+      { label: "Consistency", weight: 10 },
+      { label: "Change of Direction", weight: 5 },
     ],
-    proTip: "Avoid crossing your feet during side-shuffles to keep balance and save time.",
+    steps: [
+      "Place 4 cones in a 'T' shape: sprint straight to the center cone first.",
+      "Side-shuffle left to the far cone, then shuffle all the way across to the right cone.",
+      "Do NOT run in a circle — make sharp lateral cuts while keeping hips low.",
+      "Shuffle back to the center cone to complete the full T-Test pattern.",
+    ],
+    proTip: "Keep your knees bent low and avoid crossing your feet during side-shuffles.",
   },
   {
     id: "basic-endurance-shuttle",
@@ -93,7 +112,6 @@ const BASIC_DRILLS = [
   },
 ];
 
-// 2. Sport-Specific Drills — Filtered by user's onboarding Primary Sport
 const SPORT_DRILLS_MAP = {
   Football: [
     {
@@ -279,8 +297,7 @@ export default function Drills() {
 
   const filterList = (list) =>
     list.filter((d) => {
-      const matchesCat =
-        activeCategory === "All" || d.category === activeCategory;
+      const matchesCat = activeCategory === "All" || d.category === activeCategory;
       const matchesSearch =
         d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         d.desc.toLowerCase().includes(searchQuery.toLowerCase());
@@ -354,7 +371,6 @@ export default function Drills() {
     <div className="min-h-screen w-full bg-white text-slate-900 font-sans flex flex-col">
       <PlayerNavbar />
 
-      {/* Top Full-Width Header — Left-aligned, Boxless */}
       <section className="w-full border-b border-slate-200/80 bg-gradient-to-r from-white via-white to-blue-50/60">
         <div className="w-full px-6 md:px-10 py-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
@@ -372,7 +388,6 @@ export default function Drills() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Search */}
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -384,7 +399,6 @@ export default function Drills() {
               />
             </div>
 
-            {/* Category Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
               {CATEGORIES.map((cat) => (
                 <button
@@ -405,9 +419,7 @@ export default function Drills() {
         </div>
       </section>
 
-      {/* Main Content — Full Width, Left Aligned */}
       <main className="w-full flex-1 px-6 md:px-10 py-10 space-y-12">
-        {/* Quick Recording Strip */}
         <div className="flex flex-wrap items-center gap-x-8 gap-y-2.5 pb-6 border-b border-slate-100 text-xs text-slate-600">
           <span className="font-bold text-slate-900 uppercase tracking-wider text-[11px]">
             Quick Recording Guide:
@@ -426,7 +438,6 @@ export default function Drills() {
           </span>
         </div>
 
-        {/* SECTION 1: Sport-Specific Drills */}
         <section>
           <div className="flex items-center gap-2.5 mb-5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -455,7 +466,6 @@ export default function Drills() {
           )}
         </section>
 
-        {/* SECTION 2: Basic Fitness Drills (For All Sports) */}
         <section className="pt-8 border-t border-slate-200/80">
           <div className="flex items-center gap-2.5 mb-5">
             <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
@@ -466,8 +476,7 @@ export default function Drills() {
                 Basic Athletic Drills (All Sports)
               </h2>
               <p className="text-xs text-slate-500">
-                Core speed, agility, and endurance benchmarks required for every
-                athlete
+                Core speed, agility, and endurance benchmarks required for every athlete
               </p>
             </div>
           </div>
@@ -486,7 +495,6 @@ export default function Drills() {
         </section>
       </main>
 
-      {/* Slide-over Detailed Instructions Drawer */}
       {selectedDrill && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-xs"
@@ -496,7 +504,6 @@ export default function Drills() {
             className="w-full max-w-lg h-full bg-white shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drawer Header */}
             <div className="px-6 py-5 border-b border-slate-200/80 flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
@@ -522,7 +529,6 @@ export default function Drills() {
               </button>
             </div>
 
-            {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
               <img
                 src={selectedDrill.img}
@@ -534,7 +540,13 @@ export default function Drills() {
                 {selectedDrill.desc}
               </p>
 
-              {/* Camera Setup */}
+              {selectedDrill.attemptsRule && (
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 flex items-center gap-2.5 text-xs font-semibold text-emerald-800">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  {selectedDrill.attemptsRule}
+                </div>
+              )}
+
               <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-100 flex items-start gap-3">
                 <Camera className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
@@ -547,7 +559,31 @@ export default function Drills() {
                 </div>
               </div>
 
-              {/* Step-by-step Instructions */}
+              {selectedDrill.scoringBreakdown && (
+                <div>
+                  <h4 className="text-sm font-bold text-slate-950 mb-3 flex items-center gap-1.5">
+                    <BarChart3 className="w-4 h-4 text-blue-600" />
+                    How Your Score is Calculated
+                  </h4>
+                  <div className="space-y-2.5 bg-slate-50/70 border border-slate-200/70 rounded-xl p-4">
+                    {selectedDrill.scoringBreakdown.map((item) => (
+                      <div key={item.label} className="space-y-1">
+                        <div className="flex justify-between text-xs font-semibold text-slate-700">
+                          <span>{item.label}</span>
+                          <span className="text-blue-600">{item.weight}%</span>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-blue-600 rounded-full"
+                            style={{ width: `${item.weight}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h4 className="text-sm font-bold text-slate-950 mb-3">
                   How to Perform This Drill
@@ -567,7 +603,6 @@ export default function Drills() {
                 </ol>
               </div>
 
-              {/* AI Metrics Measured */}
               <div>
                 <h4 className="text-sm font-bold text-slate-950 mb-2.5 flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4 text-blue-600" />
@@ -586,13 +621,11 @@ export default function Drills() {
                 </div>
               </div>
 
-              {/* Pro Tip */}
               <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
                 <strong>Pro Tip:</strong> {selectedDrill.proTip}
               </div>
             </div>
 
-            {/* Drawer Footer */}
             <div className="px-6 py-4 border-t border-slate-200/80 bg-white flex items-center gap-3">
               <button
                 type="button"

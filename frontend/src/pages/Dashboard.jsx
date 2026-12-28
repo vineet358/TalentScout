@@ -47,6 +47,17 @@ const getInitialPlayer = () => {
   };
 };
 
+const formatDrillName = (drill = "") => {
+  const d = drill.toLowerCase();
+  if (d.includes("sprint") || d.includes("30m")) {
+    return "Sprint Mechanics Assessment";
+  }
+  if (d.includes("agility") || d.includes("t-test") || d.includes("t_test")) {
+    return "Agility T-Test";
+  }
+  return drill.replace(/[-_]/g, " ");
+};
+
 const Dashboard = () => {
   const [player, setPlayer] = useState(getInitialPlayer);
   const [assessments, setAssessments] = useState([]);
@@ -62,7 +73,7 @@ const Dashboard = () => {
         // ignore parse errors
       }
 
-      // ✅ YAHAN ADD KIYA HAI: Token (JWT) se userId fallback decode
+      // Token (JWT) se userId fallback decode
       let tokenUserId = null;
       if (token) {
         try {
@@ -116,10 +127,7 @@ const Dashboard = () => {
 
             const formatted = list.slice(0, 5).map((a) => ({
               id: a.id,
-              name:
-                a.drill === "30m_sprint"
-                  ? "30m Sprint Assessment"
-                  : a.drill.replace(/[-_]/g, " "),
+              name: formatDrillName(a.drill),
               date: new Date(a.createdAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "2-digit",
@@ -173,24 +181,25 @@ const Dashboard = () => {
 
     fetchDashboardData();
   }, []);
+
   const drills = [
     {
-      id: "30m_sprint",
-      name: "30m Sprint Acceleration",
-      desc: "Build explosive acceleration & stride.",
+      id: "sprint",
+      name: "Sprint Mechanics Assessment",
+      desc: "5–7s max-effort sprint: velocity, cadence & posture.",
       img: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=160&q=80",
+    },
+    {
+      id: "agility_t_test",
+      name: "Agility T-Test",
+      desc: "Lateral shuffle speed, low stance & symmetry.",
+      img: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=160&q=80",
     },
     {
       id: "fb-shooting-accuracy",
       name: "Shooting Accuracy Drill",
       desc: "Improve your shooting precision & power.",
       img: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=160&q=80",
-    },
-    {
-      id: "basic-agility-t-test",
-      name: "Agility Obstacle (T-Test)",
-      desc: "Enhance your close control & timing.",
-      img: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=160&q=80",
     },
   ];
 
@@ -262,7 +271,7 @@ const Dashboard = () => {
 
             <div className="flex flex-col lg:items-end gap-2 shrink-0">
               <Link
-                to="/upload?drill=30m_sprint"
+                to="/upload?drill=sprint"
                 className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-6 py-3.5 rounded-xl transition-all shadow-sm hover:shadow"
               >
                 <Upload className="w-4 h-4" />
@@ -270,7 +279,7 @@ const Dashboard = () => {
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <p className="text-xs text-slate-400">
-                Camera Capture · Instant AI Form Analysis
+                5–7s Sprint · Instant AI Biomechanical Report
               </p>
             </div>
           </div>
@@ -416,10 +425,11 @@ const Dashboard = () => {
                   score.
                 </p>
                 <Link
-                  to="/upload?drill=30m_sprint"
+                  to="/upload?drill=sprint"
                   className="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
                 >
-                  Start 30m Sprint Test <ArrowRight className="w-3.5 h-3.5" />
+                  Start Sprint Mechanics Test{" "}
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             ) : (
@@ -456,10 +466,10 @@ const Dashboard = () => {
                         </td>
                         <td className="py-4 px-5 text-right whitespace-nowrap">
                           <Link
-                            to={`/assessments`}
+                            to="/assessments"
                             className="inline-flex items-center gap-1 text-blue-600 font-semibold text-xs hover:text-blue-700"
                           >
-                            View All <ArrowRight className="w-3.5 h-3.5" />
+                            View Report <ArrowRight className="w-3.5 h-3.5" />
                           </Link>
                         </td>
                       </tr>
