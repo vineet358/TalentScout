@@ -18,6 +18,12 @@ enum VerificationStatus {
   REJECTED
 }
 
+enum InviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
 model User {
   id                 String              @id @default(uuid())
   email              String              @unique
@@ -37,6 +43,12 @@ model User {
 
   playerProfile      PlayerProfile?
   assessments        Assessment[]
+
+  // Coach & Player scouting relations
+  shortlistsMade     Shortlist[]         @relation("CoachShortlists")
+  shortlistedBy      Shortlist[]         @relation("PlayerShortlists")
+  invitesSent        TrialInvite[]       @relation("CoachInvites")
+  invitesReceived    TrialInvite[]       @relation("PlayerInvites")
 }
 
 model PlayerProfile {
@@ -71,4 +83,31 @@ model Assessment {
   createdAt    DateTime @default(now())
 
   @@index([userId, drill, createdAt])
+}
+
+model Shortlist {
+  id        String   @id @default(uuid())
+  coachId   String
+  playerId  String
+  note      String?
+  createdAt DateTime @default(now())
+
+  coach     User     @relation("CoachShortlists", fields: [coachId], references: [id], onDelete: Cascade)
+  player    User     @relation("PlayerShortlists", fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([coachId, playerId])
+}
+
+model TrialInvite {
+  id        String       @id @default(uuid())
+  coachId   String
+  playerId  String
+  trialDate DateTime
+  venue     String
+  message   String?
+  status    InviteStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+
+  coach     User         @relation("CoachInvites", fields: [coachId], references: [id], onDelete: Cascade)
+  player    User         @relation("PlayerInvites", fields: [playerId], references: [id], onDelete: Cascade)
 }
