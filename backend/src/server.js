@@ -5,6 +5,7 @@ const path = require("path");
 const authRoutes = require("./routes/authRoutes");
 const playerRoutes = require("./routes/playerRoutes");
 const assessmentRoutes = require("./routes/assessmentRoutes");
+const coachRoutes = require("./routes/coachRoutes");
 
 const app = express();
 app.use(cors());
@@ -16,7 +17,8 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use("/api/auth", authRoutes);
 app.use("/api/player", playerRoutes);
 app.use("/api/assessments", assessmentRoutes);
-app.use("/api/player", playerRoutes);
+app.use("/api/coach", coachRoutes);
+
 app.get("/", (req, res) => {
   res.json({
     message: "TalentScout Backend is running",
