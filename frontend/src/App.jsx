@@ -10,7 +10,13 @@ import Dashboard from './pages/Dashboard';
 import Assessments from './pages/Assessments';
 import Drills from './pages/Drills';
 import MyProfile from './pages/MyProfile';
-import UploadTest from "./pages/UploadTest";
+import UploadTest from './pages/UploadTest';
+import CoachDashboard from './pages/coach/CoachDashboard';
+import DiscoverPlayers from './pages/coach/DiscoverPlayers';
+import Shortlisted from './pages/coach/Shortlisted';
+import TrialInvites from './pages/coach/TrialInvites';
+import CoachProfile from './pages/coach/CoachProfile';
+
 function App() {
   const location = useLocation();
   const path = location.pathname.toLowerCase();
@@ -24,6 +30,12 @@ function App() {
     "/assessments",
     "/drills",
     "/profile",
+    "/upload",
+    "/coach/dashboard",
+    "/coach/discover",
+    "/coach/shortlisted",
+    "/coach/invites",
+    "/coach/profile",
   ].includes(path);
 
   return (
@@ -41,6 +53,13 @@ function App() {
         <Route path="/drills" element={<Drills />} />
         <Route path="/profile" element={<MyProfile />} />
         <Route path="/upload" element={<UploadTest />} />
+
+        {/* Coach Dashboard Routes */}
+        <Route path="/coach/dashboard" element={<CoachDashboard />} />
+        <Route path="/coach/discover" element={<DiscoverPlayers />} />
+        <Route path="/coach/shortlisted" element={<Shortlisted />} />
+        <Route path="/coach/invites" element={<TrialInvites />} />
+        <Route path="/coach/profile" element={<CoachProfile />} />
       </Routes>
     </div>
   );
