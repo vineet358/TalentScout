@@ -45,8 +45,10 @@ export default function Login() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      // Redirect based on onboarding status
-      if (data.user.role === "PLAYER" && !data.user.playerProfile?.sport) {
+      // Redirect based on role and onboarding status
+      if (data.user.role === "COACH") {
+        navigate("/coach/dashboard");
+      } else if (data.user.role === "PLAYER" && !data.user.playerProfile?.sport) {
         navigate("/onboarding");
       } else {
         navigate("/dashboard");
