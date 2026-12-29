@@ -15,7 +15,7 @@ const router = express.Router();
 // Store uploaded video temporarily in memory (max 50MB)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 50 * 1024 * 1024 },
+  limits: { fileSize: 150 * 1024 * 1024 },
 });
 
 const AI_SERVICE_URL =

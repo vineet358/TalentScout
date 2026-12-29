@@ -265,5 +265,42 @@ router.patch("/admin/coaches/:id/reject", async (req, res) => {
     return res.status(500).json({ error: "Failed to reject coach" });
   }
 });
+router.post("/google", async (req, res) => {
+  try {
+    const { accessToken } = req.body;
+    if (!accessToken) {
+      return res.status(400).json({ error: "Missing Google access token" });
+    }
 
+    // 1. Google se verified user info lao
+    const googleRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!googleRes.ok) {
+      return res.status(401).json({ error: "Invalid Google token" });
+    }
+
+    const { email, name, sub: googleId } = await googleRes.json();
+
+    // 2. DB mein check karo; naya user ho to create kar do
+    let user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      user = await prisma.user.create({
+        data: { email, name, googleId },
+      });
+    }
+
+    // 3. Normal JWT token banakar return karo
+    const token = jwt.sign(
+      { userId: user.id, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    res.json({ token, user });
+  } catch (err) {
+    console.error("Google auth error:", err);
+    res.status(500).json({ error: "Google authentication failed" });
+  }
+});
 module.exports = router;

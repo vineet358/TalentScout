@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import GoogleAuthButton from "../components/GoogleAuthButton";
 
 const API_BASE = "http://localhost:5001/api/auth";
 
@@ -249,7 +250,7 @@ export default function Signup() {
                   {error}
                 </div>
               )}
-
+              <GoogleAuthButton />
               <form onSubmit={handleSubmit}>
                 <div className="mb-3.5">
                   <label htmlFor="name" className="block text-[13px] font-semibold text-slate-800 mb-1.5">
